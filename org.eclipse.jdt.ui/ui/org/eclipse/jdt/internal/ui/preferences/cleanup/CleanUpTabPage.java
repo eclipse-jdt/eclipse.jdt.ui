@@ -38,7 +38,7 @@ public abstract class CleanUpTabPage extends ModifyDialogTabPage implements ICle
 
 	private Map<String, String> fValues;
 	private Map<String, String> fInitialValues;
-	private JavaPreview fCleanUpPreview;
+	private CleanUpPreview fCleanUpPreview;
 	private boolean fIsSaveAction;
 
 	private int fCount;
@@ -107,15 +107,19 @@ public abstract class CleanUpTabPage extends ModifyDialogTabPage implements ICle
 		fCleanUpPreview.update();
 	}
 
+	@Override
+	protected void notifyValuesModified() {
+		fCleanUpPreview.optionChanged();
+		super.notifyValuesModified();
+	}
+
 	protected void scrollPreviewToLine(int line) {
-		if (fCleanUpPreview instanceof CleanUpPreview cleanUpPreview) {
-			cleanUpPreview.scrollToLine(line);
-		}
+		fCleanUpPreview.scrollToLine(line);
 	}
 
 	@Override
 	protected void initializePage() {
-		fCleanUpPreview.update();
+		doUpdatePreview();
 		fInitialValues= Map.copyOf(fValues);
 	}
 
