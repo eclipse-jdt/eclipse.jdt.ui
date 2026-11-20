@@ -40,7 +40,6 @@ import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.Javadoc;
 import org.eclipse.jdt.core.dom.TagElement;
 import org.eclipse.jdt.core.dom.TextElement;
-
 import org.eclipse.jdt.core.manipulation.IFencedCodeTokenizer;
 import org.eclipse.jdt.core.manipulation.JavaManipulation;
 
@@ -93,10 +92,14 @@ public class CoreMarkdownAccessImpl extends CoreJavadocAccessImpl {
 			IConfigurationElement[] elements= Platform.getExtensionRegistry()
 					.getConfigurationElementsFor(EXTENSION_POINT_ID);
 			for (IConfigurationElement element : elements) {
-				Object obj= element.createExecutableExtension("class"); //$NON-NLS-1$
-				if (obj instanceof IFencedCodeTokenizer tokenizer) {
-					fFencedCodeTokenizer= tokenizer;
-					break;
+				try {
+					Object obj= element.createExecutableExtension("class"); //$NON-NLS-1$
+					if (obj instanceof IFencedCodeTokenizer tokenizer) {
+						fFencedCodeTokenizer= tokenizer;
+						break;
+					}
+				} catch (Exception | LinkageError e) {
+					JavaManipulationPlugin.logErrorMessage("Failed to load fenced code tokenizer extension: " + e.getMessage()); //$NON-NLS-1$
 				}
 			}
 		} catch (Exception e) {

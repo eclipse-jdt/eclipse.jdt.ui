@@ -16,6 +16,7 @@ package org.eclipse.jdt.internal.ui.javaeditor;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -468,7 +469,7 @@ public class SemanticHighlightingReconciler implements IJavaReconcilingListener,
 				}
 
 				reconcilePositions(subtrees, getContributedSemanticTokens(ast));
-
+				fAddedPositions.sort(Comparator.comparingInt(Position::getOffset));
 			}
 
 			TextPresentation textPresentation= null;
