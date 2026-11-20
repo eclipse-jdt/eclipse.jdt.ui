@@ -19,8 +19,13 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.SortedSet;
 
 import org.junit.Test;
+
+import org.eclipse.jdt.core.JavaCore;
+
+import org.eclipse.jdt.internal.compiler.impl.CompilerOptions;
 
 import org.eclipse.jdt.internal.ui.preferences.formatter.ProfileManager.CustomProfile;
 import org.eclipse.jdt.internal.ui.preferences.formatter.ProfileVersioner;
@@ -56,5 +61,39 @@ public class CodeFormatterMigrationTest {
 
 		assertTrue(newSettings.containsKey("org.eclipse.jdt.core.formatter.keep_anonymous_type_declaration_on_one_line"));
 		assertEquals("one_line_if_empty", newSettings.get("org.eclipse.jdt.core.formatter.keep_anonymous_type_declaration_on_one_line"));
+	}
+
+	/**
+	 * Ensure that updating formatter preferences doesn't change compiler compliance
+	 * or the enablement of preview features
+	 */
+	@Test
+	public void testUpdateMaintainsNeededNonFormattingPrefernces() {
+		SortedSet<String> complianceLevels= JavaCore.getAllJavaSourceVersionsSupportedByCompiler();
+		for (int profileVersion= ProfileVersionerCore.getFirstVersion(); profileVersion <= ProfileVersionerCore.getCurrentVersion(); profileVersion++) {
+			for (String comlianceLevel : complianceLevels) {
+				for (String enablePreviews : new String[] { JavaCore.ENABLED, JavaCore.DISABLED }) {
+					Map<String, String> options= new HashMap<>();
+
+					// these items match what FormatterRegressionTests.setComplianceLevel(String)
+					// indicates that the formatter depends on
+					options.put(CompilerOptions.OPTION_Compliance, comlianceLevel);
+					options.put(CompilerOptions.OPTION_TargetPlatform, comlianceLevel);
+					options.put(CompilerOptions.OPTION_Source, comlianceLevel);
+					options.put(CompilerOptions.OPTION_EnablePreviews, enablePreviews);
+
+					Map<String, String> newSettings= ProfileVersionerCore.updateAndComplete(options, profileVersion);
+
+					assertTrue(newSettings.containsKey(CompilerOptions.OPTION_Compliance));
+					assertEquals(comlianceLevel, newSettings.get(CompilerOptions.OPTION_Compliance));
+					assertTrue(newSettings.containsKey(CompilerOptions.OPTION_TargetPlatform));
+					assertEquals(comlianceLevel, newSettings.get(CompilerOptions.OPTION_TargetPlatform));
+					assertTrue(newSettings.containsKey(CompilerOptions.OPTION_Source));
+					assertEquals(comlianceLevel, newSettings.get(CompilerOptions.OPTION_Source));
+					assertTrue(newSettings.containsKey(CompilerOptions.OPTION_EnablePreviews));
+					assertEquals(enablePreviews, newSettings.get(CompilerOptions.OPTION_EnablePreviews));
+				}
+			}
+		}
 	}
 }
