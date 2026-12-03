@@ -23,7 +23,7 @@ package org.eclipse.jdt.core.manipulation;
  * extension point.
  * </p>
  *
- * @since 1.26
+ * @since 1.27
  */
 public interface IFencedCodeTokenizer {
 
