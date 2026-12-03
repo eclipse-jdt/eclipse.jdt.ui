@@ -70,6 +70,10 @@ public class JavaImplementationCodeMining extends AbstractJavaElementLineHeaderC
 		super(element, document, provider, null);
 		this.editor= editor;
 		this.showImplementationsAtLeastOne= showImplementationsAtLeastOne;
+
+		if (!showImplementationsAtLeastOne) {
+			setPlaceholderLabel(JavaCodeMiningMessages.JavaImplementationCodeMining_placeholder);
+		}
 	}
 
 	@Override
