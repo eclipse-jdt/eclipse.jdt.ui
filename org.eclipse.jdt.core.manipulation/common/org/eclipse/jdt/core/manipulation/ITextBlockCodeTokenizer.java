@@ -26,48 +26,19 @@ import java.util.List;
  * </p>
  *
  * @since 1.27
+ * @noextend This interface is not intended to be extended by clients.
  */
 public interface ITextBlockCodeTokenizer {
-
-	/**
-	 * Token type categories for structured code tokenization.
-	 *
-	 * @since 1.26
-	 */
-	enum CodeTokenType {
-		/** Language keyword */
-		KEYWORD,
-		/** String literal */
-		STRING,
-		/** Single-line comment */
-		SINGLE_LINE_COMMENT,
-		/** Multi-line or block comment */
-		MULTI_LINE_COMMENT,
-		/** Numeric literal */
-		NUMBER,
-		/** Operator symbol */
-		OPERATOR,
-		/** Type or class name */
-		TYPE,
-		/** Method or function name */
-		METHOD,
-		/** Variable reference */
-		VARIABLE,
-		/** Bracket, parenthesis, or brace */
-		BRACKET,
-		/** Default token with no specific category */
-		DEFAULT
-	}
 
 	/**
 	 * A structured code token with position, length, and type information.
 	 *
 	 * @param offset the offset relative to the start of the code string
 	 * @param length the length of the token
-	 * @param type the token type category
+	 * @param type the token type category, one of the {@link ITextBlockCodeTokenType} constants
 	 * @since 1.27
 	 */
-	record CodeToken(int offset, int length, CodeTokenType type) {}
+	record CodeToken(int offset, int length, int type) {}
 
 	/**
 	 * Tokenizes the given source code for the specified language and returns

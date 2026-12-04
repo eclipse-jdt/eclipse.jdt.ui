@@ -30,8 +30,8 @@ import org.eclipse.jdt.core.dom.ASTVisitor;
 import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.TextBlock;
 import org.eclipse.jdt.core.manipulation.ITextBlockCodeTokenizer;
+import org.eclipse.jdt.core.manipulation.ITextBlockCodeTokenType;
 import org.eclipse.jdt.core.manipulation.ITextBlockCodeTokenizer.CodeToken;
-import org.eclipse.jdt.core.manipulation.ITextBlockCodeTokenizer.CodeTokenType;
 import org.eclipse.jdt.core.manipulation.JavaManipulation;
 import org.eclipse.jdt.core.manipulation.internal.javadoc.JavaCodeTokenizer;
 import org.eclipse.jdt.core.manipulation.internal.javadoc.JavaCodeTokenizer.JavaCodeToken;
@@ -56,7 +56,7 @@ public class TextBlockLanguageTokensProvider implements ISemanticTokensProvider 
 
 	private static final String EXTENSION_POINT_ID= JavaManipulation.ID_PLUGIN + ".textBlockCodeTokenizers"; //$NON-NLS-1$
 
-	private static final Pattern LANGUAGE_COMMENT_PATTERN= Pattern.compile("^\\s*//\\s*language\\s*=\\s*(\\w+)\\s*$"); //$NON-NLS-1$
+	private static final Pattern LANGUAGE_COMMENT_PATTERN= Pattern.compile("^\\s*//\\s*language\\s*=\\s*(\\S+)\\s*$"); //$NON-NLS-1$
 
 	private static final Set<String> JAVA_LANGUAGES= Set.of("java"); //$NON-NLS-1$
 
@@ -96,7 +96,10 @@ public class TextBlockLanguageTokensProvider implements ISemanticTokensProvider 
 
 	private static String findLanguageComment(String source, TextBlock textBlock) {
 		int tbStart= textBlock.getStartPosition();
-		int lineStart= findLineStart(source, tbStart);
+ 		if (tbStart < 0 || tbStart > source.length() - textBlock.getLength()) {
+ 			return null;
+ 		}
+ 		int lineStart= findLineStart(source, tbStart);
 		int prevLineEnd= lineStart - 1;
 		if (prevLineEnd < 0) {
 			return null;
@@ -153,7 +156,9 @@ public class TextBlockLanguageTokensProvider implements ISemanticTokensProvider 
 		List<JavaCodeToken> javaTokens= JavaCodeTokenizer.tokenizeToTokens(content);
 		List<SemanticToken> result= new ArrayList<>(javaTokens.size());
 		for (JavaCodeToken jt : javaTokens) {
-			TokenType type= mapJavaCssClassToTokenType(jt.cssClass());
+ 			TokenType type= "jc-comment".equals(jt.cssClass()) && content.startsWith("/*", jt.offset()) //$NON-NLS-1$ //$NON-NLS-2$
+ 					? TokenType.MULTI_LINE_COMMENT
+ 					: mapJavaCssClassToTokenType(jt.cssClass());
 			result.add(new SemanticToken(baseOffset + jt.offset(), jt.length(), type));
 		}
 		return result;
@@ -210,19 +215,19 @@ public class TextBlockLanguageTokensProvider implements ISemanticTokensProvider 
 		return result;
 	}
 
-	private static TokenType mapCodeTokenTypeToTokenType(CodeTokenType type) {
+	private static TokenType mapCodeTokenTypeToTokenType(int type) {
 		return switch (type) {
-			case KEYWORD -> TokenType.KEYWORD;
-			case STRING -> TokenType.STRING;
-			case SINGLE_LINE_COMMENT -> TokenType.SINGLE_LINE_COMMENT;
-			case MULTI_LINE_COMMENT -> TokenType.MULTI_LINE_COMMENT;
-			case NUMBER -> TokenType.NUMBER;
-			case OPERATOR -> TokenType.OPERATOR;
-			case TYPE -> TokenType.CLASS;
-			case METHOD -> TokenType.METHOD;
-			case VARIABLE -> TokenType.LOCAL_VARIABLE;
-			case BRACKET -> TokenType.BRACKET;
-			case DEFAULT -> TokenType.DEFAULT;
+			case ITextBlockCodeTokenType.TOKEN_KEYWORD -> TokenType.KEYWORD;
+			case ITextBlockCodeTokenType.TOKEN_STRING -> TokenType.STRING;
+			case ITextBlockCodeTokenType.TOKEN_SINGLE_LINE_COMMENT -> TokenType.SINGLE_LINE_COMMENT;
+			case ITextBlockCodeTokenType.TOKEN_MULTI_LINE_COMMENT -> TokenType.MULTI_LINE_COMMENT;
+			case ITextBlockCodeTokenType.TOKEN_NUMBER -> TokenType.NUMBER;
+			case ITextBlockCodeTokenType.TOKEN_OPERATOR -> TokenType.OPERATOR;
+			case ITextBlockCodeTokenType.TOKEN_TYPE -> TokenType.CLASS;
+			case ITextBlockCodeTokenType.TOKEN_METHOD -> TokenType.METHOD;
+			case ITextBlockCodeTokenType.TOKEN_VARIABLE -> TokenType.LOCAL_VARIABLE;
+			case ITextBlockCodeTokenType.TOKEN_BRACKET -> TokenType.BRACKET;
+			default -> TokenType.DEFAULT;
 		};
 	}
 
