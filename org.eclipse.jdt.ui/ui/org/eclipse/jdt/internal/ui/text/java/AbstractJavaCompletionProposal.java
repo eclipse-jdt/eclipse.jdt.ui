@@ -271,6 +271,11 @@ public abstract class AbstractJavaCompletionProposal implements IJavaCompletionP
 	protected final JavaContentAssistInvocationContext fInvocationContext;
 
 	/**
+	 * Tell if the completion is being called from a class in the default package
+	 */
+	protected boolean isDefaultPackage = false;
+
+	/**
 	 * Cache to store last validation state.
 	 * @since 3.5
 	 */
