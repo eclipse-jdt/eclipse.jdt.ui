@@ -26,7 +26,6 @@ import java.util.List;
  * </p>
  *
  * @since 1.27
- * @noextend This interface is not intended to be extended by clients.
  */
 public interface ITextBlockCodeTokenizer {
 
