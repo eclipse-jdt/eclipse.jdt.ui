@@ -27,6 +27,7 @@ import org.eclipse.jface.text.contentassist.IContextInformation;
 import org.eclipse.jdt.core.CompletionProposal;
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.IJavaProject;
+import org.eclipse.jdt.core.IPackageDeclaration;
 import org.eclipse.jdt.core.IType;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.JavaModelException;
@@ -90,7 +91,7 @@ public class LazyJavaTypeCompletionProposal extends LazyJavaCompletionProposal {
 	 */
 	@Override
 	protected String computeReplacementString() {
-		String replacement= super.computeReplacementString();
+ 		String replacement= super.computeReplacementString();
 
 		/* No import rewriting ever from within the import section. */
 		if (isImportCompletion())
@@ -137,11 +138,15 @@ public class LazyJavaTypeCompletionProposal extends LazyJavaCompletionProposal {
 			return replacement;
 		}
 
-		/* Add imports if the preference is on. */
-		if (fImportRewrite == null)
-			fImportRewrite= createImportRewrite();
-		if (fImportRewrite != null) {
-			return fImportRewrite.addImport(qualifiedTypeName, fImportContext);
+		/* Add imports if the preference is on. But we don't need to add imports in the case of the
+		 * default package
+		 */
+		if (!isDefaultPackage) {
+			if (fImportRewrite == null)
+				fImportRewrite= createImportRewrite();
+			if (fImportRewrite != null) {
+				return fImportRewrite.addImport(qualifiedTypeName, fImportContext);
+			}
 		}
 
 		// fall back for the case we don't have an import rewrite (see allowAddingImports)
@@ -206,9 +211,14 @@ public class LazyJavaTypeCompletionProposal extends LazyJavaCompletionProposal {
 				trigger= '\0';
 			}
 
-			super.apply(document, trigger, offset);
+			IPackageDeclaration[] declarations = fCompilationUnit.getPackageDeclarations();
+			if (declarations.length == 0) {
+				isDefaultPackage = true;
+			}
 
-			if (fImportRewrite != null && fImportRewrite.hasRecordedChanges()) {
+ 			super.apply(document, trigger, offset);
+
+			if (!isDefaultPackage && fImportRewrite != null && fImportRewrite.hasRecordedChanges()) {
 				int oldLen= document.getLength();
 				fImportRewrite.rewriteImports(new NullProgressMonitor()).apply(document, TextEdit.UPDATE_REGIONS);
 				setReplacementOffset(getReplacementOffset() + document.getLength() - oldLen);

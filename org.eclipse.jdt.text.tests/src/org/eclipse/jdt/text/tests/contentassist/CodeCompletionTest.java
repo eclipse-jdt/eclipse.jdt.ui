@@ -3317,4 +3317,46 @@ public class CodeCompletionTest extends AbstractCompletionTest {
 			""";
 		assertEquals(expected, doc.get());
 	}
+
+	@Test
+	public void testTypeCompletionInDefaultPackageAddsNoImport() throws Exception {
+		IPackageFragmentRoot sourceFolder= JavaProjectHelper.addSourceContainer(fJProject1, "src");
+		IPackageFragment defaultPack= sourceFolder.createPackageFragment("", false, null);
+		String interfaceCode = """
+			public interface TopLevelInterface {
+			    interface ChildInterface {
+			    }
+			}
+			""";
+		defaultPack.createCompilationUnit("TopLevelInterface.java", interfaceCode, false, null);
+		String contents= """
+			public class A implements Child//here
+			{
+			}
+			""";
+		ICompilationUnit cu= defaultPack.createCompilationUnit("A.java", contents, false, null);
+		int offset= contents.indexOf("//here");
+
+		JavaCompletionProposalComputer computer= new JavaTypeCompletionProposalComputer();
+		List<ICompletionProposal> proposals= computer.computeCompletionProposals(createContext(offset, cu), null);
+
+		ICompletionProposal childProposal= null;
+		for (ICompletionProposal p : proposals) {
+			if (p.getDisplayString().startsWith("ChildInterface")) {
+				childProposal= p;
+				break;
+			}
+		}
+		assertNotNull("no proposal for ChildInterface", childProposal);
+
+		IDocument doc= new Document(contents);
+		childProposal.apply(doc);
+
+		String expected= """
+			public class A implements TopLevelInterface.ChildInterface//here
+			{
+			}
+			""";
+		assertEquals(expected, doc.get());
+	}
 }
