@@ -78,6 +78,10 @@ import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.JavaModelException;
 import org.eclipse.jdt.core.formatter.DefaultCodeFormatterConstants;
 import org.eclipse.jdt.core.manipulation.SharedASTProviderCore;
+import org.eclipse.jdt.core.search.IJavaSearchConstants;
+import org.eclipse.jdt.core.search.SearchEngine;
+import org.eclipse.jdt.core.search.SearchPattern;
+import org.eclipse.jdt.core.search.TypeNameRequestor;
 
 import org.eclipse.jdt.internal.core.manipulation.CodeTemplateContextType;
 import org.eclipse.jdt.internal.core.manipulation.StubUtility;
@@ -3318,6 +3322,12 @@ public class CodeCompletionTest extends AbstractCompletionTest {
 		assertEquals(expected, doc.get());
 	}
 
+	private static void waitUntilIndexed(IJavaProject project) throws JavaModelException {
+		new SearchEngine().searchAllTypeNames(null, SearchPattern.R_EXACT_MATCH, new char[0], SearchPattern.R_PREFIX_MATCH, IJavaSearchConstants.TYPE,
+				SearchEngine.createJavaSearchScope(new IJavaElement[] { project }), new TypeNameRequestor() { },
+				IJavaSearchConstants.WAIT_UNTIL_READY_TO_SEARCH, null);
+	}
+
 	@Test
 	public void testTypeCompletionInDefaultPackageAddsNoImport() throws Exception {
 		IPackageFragmentRoot sourceFolder= JavaProjectHelper.addSourceContainer(fJProject1, "src");
@@ -3336,6 +3346,9 @@ public class CodeCompletionTest extends AbstractCompletionTest {
 			""";
 		ICompilationUnit cu= defaultPack.createCompilationUnit("A.java", contents, false, null);
 		int offset= contents.indexOf("//here");
+
+		// the member type is only found by completion once the new files are indexed
+		waitUntilIndexed(fJProject1);
 
 		JavaCompletionProposalComputer computer= new JavaTypeCompletionProposalComputer();
 		List<ICompletionProposal> proposals= computer.computeCompletionProposals(createContext(offset, cu), null);
