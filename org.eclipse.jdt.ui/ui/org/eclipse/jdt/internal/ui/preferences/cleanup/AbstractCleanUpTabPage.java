@@ -15,6 +15,8 @@ package org.eclipse.jdt.internal.ui.preferences.cleanup;
 
 import java.util.Map;
 
+import org.eclipse.swt.SWT;
+
 import org.eclipse.jdt.ui.cleanup.CleanUpOptions;
 
 import org.eclipse.jdt.internal.ui.fix.AbstractCleanUp;
@@ -24,6 +26,8 @@ public abstract class AbstractCleanUpTabPage extends CleanUpTabPage {
 
 	private AbstractCleanUp[] fPreviewCleanUps;
 	private Map<String, String> fValues;
+	private int[] fPreviewLineStarts;
+	private int fPreviewTotalLines;
 
 	public AbstractCleanUpTabPage() {
 		super();
@@ -57,13 +61,47 @@ public abstract class AbstractCleanUpTabPage extends CleanUpTabPage {
 			fPreviewCleanUps= createPreviewCleanUps(fValues);
 		}
 
+		fPreviewLineStarts= new int[fPreviewCleanUps.length];
 		StringBuilder buf= new StringBuilder();
-		for (AbstractCleanUp fPreviewCleanUp : fPreviewCleanUps) {
-			buf.append(fPreviewCleanUp.getPreview());
+		int currentLine= 0;
+		for (int i= 0; i < fPreviewCleanUps.length; i++) {
+			fPreviewLineStarts[i]= currentLine;
+			String preview= fPreviewCleanUps[i].getPreview();
+			buf.append(preview);
 			buf.append("\n"); //$NON-NLS-1$ One free line between each code sample,
 			// in most cases the preview variants should always have the same number of lines
+			for (int j= 0; j < preview.length(); j++) {
+				if (preview.charAt(j) == '\n') {
+					currentLine++;
+				}
+			}
+			currentLine++;
 		}
+		fPreviewTotalLines= currentLine;
 		return buf.toString();
+	}
+
+	protected void setPreviewCleanUpIndex(int cleanupIndex, ButtonPreference... prefs) {
+		for (ButtonPreference pref : prefs) {
+			if (pref.getControl() != null) {
+				pref.getControl().addListener(SWT.Selection, event -> scrollToCleanUpPreview(cleanupIndex));
+			}
+		}
+	}
+
+	private void scrollToCleanUpPreview(int cleanupIndex) {
+		if (fPreviewLineStarts == null || cleanupIndex < 0 || cleanupIndex >= fPreviewLineStarts.length) {
+			return;
+		}
+		int startLine= fPreviewLineStarts[cleanupIndex];
+		int endLine;
+		if (cleanupIndex + 1 < fPreviewLineStarts.length) {
+			endLine= fPreviewLineStarts[cleanupIndex + 1] - 1;
+		} else {
+			endLine= fPreviewTotalLines > 0 ? fPreviewTotalLines - 1 : startLine;
+		}
+		int midLine= (startLine + endLine) / 2;
+		scrollPreviewToLine(midLine);
 	}
 
 }

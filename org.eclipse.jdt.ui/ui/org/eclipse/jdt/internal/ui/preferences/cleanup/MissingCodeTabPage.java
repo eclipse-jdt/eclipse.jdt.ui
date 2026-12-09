@@ -60,6 +60,8 @@ public final class MissingCodeTabPage extends AbstractCleanUpTabPage {
 
 		overrideInterfacePref.setEnabled(overridePref.getEnabled() && overridePref.getChecked());
 
+		setPreviewCleanUpIndex(0, annotationsPref);
+
 		if (!isSaveAction()) {
 			Group pppGroup= createGroup(numColumns, composite, CleanUpMessages.MissingCodeTabPage_GroupName_PotentialProgrammingProblems);
 
@@ -75,6 +77,9 @@ public final class MissingCodeTabPage extends AbstractCleanUpTabPage {
 			registerPreference(addMethodPref);
 
 			createLabel(numColumns, udGroup, CleanUpMessages.MissingCodeTabPage_Label_CodeTemplatePreferencePage);
+
+			setPreviewCleanUpIndex(1, addSUIDPref);
+			setPreviewCleanUpIndex(2, addMethodPref);
 		}
     }
 }

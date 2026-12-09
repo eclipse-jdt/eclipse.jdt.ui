@@ -82,6 +82,7 @@ public final class CodeFormatingTabPage extends AbstractCleanUpTabPage {
 				fPreview.setFormat(format.getChecked());
 				fPreview.update();
 			});
+			setPreviewCleanUpIndex(1, format);
 		}
 
 		final CheckboxPreference whiteSpace= createCheckboxPref(group, numColumns, CleanUpMessages.CodeFormatingTabPage_RemoveTrailingWhitespace_checkbox_text, CleanUpConstants.FORMAT_REMOVE_TRAILING_WHITESPACES, CleanUpModifyDialog.FALSE_TRUE);
@@ -104,6 +105,7 @@ public final class CodeFormatingTabPage extends AbstractCleanUpTabPage {
 			CheckboxPreference organizeImports= createCheckboxPref(importsGroup, numColumns, CleanUpMessages.CodeFormatingTabPage_OrganizeImports_CheckBoxLable, CleanUpConstants.ORGANIZE_IMPORTS, CleanUpModifyDialog.FALSE_TRUE);
 			registerPreference(organizeImports);
 			createLabel(numColumns, importsGroup, CleanUpMessages.CodeFormatingTabPage_OrganizeImportsSettings_Description).setFont(composite.getFont());
+			setPreviewCleanUpIndex(0, organizeImports);
 		}
 
 		Group sortMembersGroup= createGroup(numColumns, composite, CleanUpMessages.CodeFormatingTabPage_SortMembers_GroupName);
@@ -145,6 +147,9 @@ public final class CodeFormatingTabPage extends AbstractCleanUpTabPage {
 		warningLabel.setEnabled(warningEnabled);
 
 		createLabel(numColumns, sortMembersGroup, CleanUpMessages.CodeFormatingTabPage_SortMembers_Description);
+
+		setPreviewCleanUpIndex(1, whiteSpace, correctIndentation);
+		setPreviewCleanUpIndex(2, sortMembersPref);
 	}
 
 }

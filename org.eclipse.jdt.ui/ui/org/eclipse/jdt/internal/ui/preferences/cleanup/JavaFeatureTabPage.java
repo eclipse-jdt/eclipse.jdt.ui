@@ -162,5 +162,24 @@ public final class JavaFeatureTabPage extends AbstractCleanUpTabPage {
 
 		CheckboxPreference unboxing= createCheckboxPref(java1d5Group, numColumns, CleanUpMessages.JavaFeatureTabPage_CheckboxName_Unboxing, CleanUpConstants.USE_UNBOXING, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(unboxing);
+
+		setPreviewCleanUpIndex(0, useImportModule);
+		setPreviewCleanUpIndex(1, patternMatchingForInstanceof);
+		setPreviewCleanUpIndex(2, convertToSwitchExpressions);
+		setPreviewCleanUpIndex(3, useVarPref);
+		setPreviewCleanUpIndex(4, convertFunctionalInterfaces);
+		setPreviewCleanUpIndex(5, comparingOnCriteria);
+		setPreviewCleanUpIndex(6, join);
+		setPreviewCleanUpIndex(7, tryWithResource);
+		setPreviewCleanUpIndex(8, stringConcatToTextBlock);
+		setPreviewCleanUpIndex(9, multiCatch);
+		setPreviewCleanUpIndex(10, typeArgs);
+		setPreviewCleanUpIndex(11, hash);
+		setPreviewCleanUpIndex(12, objectsEquals);
+		setPreviewCleanUpIndex(13, convertLoop);
+		setPreviewCleanUpIndex(14, autoboxing);
+		setPreviewCleanUpIndex(15, unboxing);
+		setPreviewCleanUpIndex(16, patternInstanceofToSwitch);
+		setPreviewCleanUpIndex(17, systemconstants, javaVersionSpecProperty);
 	}
 }

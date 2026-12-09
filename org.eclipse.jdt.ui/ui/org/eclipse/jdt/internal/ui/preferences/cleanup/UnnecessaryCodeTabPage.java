@@ -190,5 +190,32 @@ public final class UnnecessaryCodeTabPage extends AbstractCleanUpTabPage {
 
 		CheckboxPreference unloopedWhile= createCheckboxPref(unnecessaryGroup, numColumns, CleanUpMessages.UnnecessaryCodeTabPage_CheckboxName_UnloopedWhile, CleanUpConstants.UNLOOPED_WHILE, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(unloopedWhile);
+
+		setPreviewCleanUpIndex(0, removeImports, unusedMembersPref, unusedParameters, removeLocals);
+		setPreviewCleanUpIndex(1, casts, nls);
+		setPreviewCleanUpIndex(2, suppressWarnings);
+		setPreviewCleanUpIndex(3, substring);
+		setPreviewCleanUpIndex(5, arraysFill);
+		setPreviewCleanUpIndex(6, evaluateNullable);
+		setPreviewCleanUpIndex(7, pushDownNegation);
+		setPreviewCleanUpIndex(8, booleanValueRatherThanComparison);
+		setPreviewCleanUpIndex(9, doubleNegation);
+		setPreviewCleanUpIndex(10, comparisonStatement);
+		setPreviewCleanUpIndex(11, redundantSuperCall);
+		setPreviewCleanUpIndex(12, unreachableBlock);
+		setPreviewCleanUpIndex(13, mapMethod);
+		setPreviewCleanUpIndex(14, collectionCloning);
+		setPreviewCleanUpIndex(15, mapCloning);
+		setPreviewCleanUpIndex(16, overriddenAssignment);
+		setPreviewCleanUpIndex(17, modifiers);
+		setPreviewCleanUpIndex(18, embeddedIf);
+		setPreviewCleanUpIndex(19, semicolons);
+		setPreviewCleanUpIndex(20, redundantComparator);
+		setPreviewCleanUpIndex(21, arrayCreation);
+		setPreviewCleanUpIndex(22, arrayWithCurlyPref);
+		setPreviewCleanUpIndex(23, returnExpression);
+		setPreviewCleanUpIndex(24, uselessReturn);
+		setPreviewCleanUpIndex(25, uselessContinue);
+		setPreviewCleanUpIndex(26, unloopedWhile);
     }
 }

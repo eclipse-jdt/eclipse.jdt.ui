@@ -120,5 +120,22 @@ public final class PerformanceTabPage extends AbstractCleanUpTabPage {
 
 		final CheckboxPreference booleanLiteral= createCheckboxPref(performanceGroup, numColumns, CleanUpMessages.PerformanceTabPage_CheckboxName_BooleanLiteral, CleanUpConstants.PREFER_BOOLEAN_LITERAL, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(booleanLiteral);
+
+		setPreviewCleanUpIndex(0, singleUsedFieldPref);
+		setPreviewCleanUpIndex(1, breakLoopPref);
+		setPreviewCleanUpIndex(2, staticInnerClassPref);
+		setPreviewCleanUpIndex(3, stringBuilderPref);
+		setPreviewCleanUpIndex(4, plainReplacementPref);
+		setPreviewCleanUpIndex(5, useStringIsBlankPref);
+		setPreviewCleanUpIndex(6, useLazyLogicalPref);
+		setPreviewCleanUpIndex(7, valueOfRatherThanInstantiationPref);
+		setPreviewCleanUpIndex(8, primitiveComparisonPref);
+		setPreviewCleanUpIndex(9, primitiveParsingPref);
+		setPreviewCleanUpIndex(10, primitiveSerializationPref);
+		setPreviewCleanUpIndex(11, primitiveRatherThanWrapperPref);
+		setPreviewCleanUpIndex(12, precompileRegExPref);
+		setPreviewCleanUpIndex(13, stringBufferToStringBuilderPref);
+		setPreviewCleanUpIndex(14, noStringCreation);
+		setPreviewCleanUpIndex(15, booleanLiteral);
 	}
 }

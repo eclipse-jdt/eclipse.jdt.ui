@@ -79,5 +79,15 @@ public final class DuplicateCodeTabPage extends AbstractCleanUpTabPage {
 
 		final CheckboxPreference pullOutIfFromIfElse= createCheckboxPref(duplicateGroup, numColumns, CleanUpMessages.DuplicateCodeTabPage_CheckboxName_PullOutIfFromIfElse, CleanUpConstants.PULL_OUT_IF_FROM_IF_ELSE, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(pullOutIfFromIfElse);
+
+		setPreviewCleanUpIndex(0, operandFactorization);
+		setPreviewCleanUpIndex(1, ternaryOperator);
+		setPreviewCleanUpIndex(2, strictlyEqualOrDifferent);
+		setPreviewCleanUpIndex(3, mergeConditionalBlocks);
+		setPreviewCleanUpIndex(4, controlFlowMerge);
+		setPreviewCleanUpIndex(5, oneIfRatherThanDuplicateBlocksThatFallThrough);
+		setPreviewCleanUpIndex(6, redundantFallingThroughBlockEnd);
+		setPreviewCleanUpIndex(7, redundantIfCondition);
+		setPreviewCleanUpIndex(8, pullOutIfFromIfElse);
 	}
 }

@@ -71,5 +71,11 @@ public final class SourceFixingTabPage extends AbstractCleanUpTabPage {
 
 		final CheckboxPreference replaceDeprecatedFieldsPref= createCheckboxPref(deprecatedCodeGroup, numColumns, CleanUpMessages.SourceFixingTabPage_CheckboxName_ReplaceDeprecatedField, CleanUpConstants.REPLACE_DEPRECATED_FIELDS, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(replaceDeprecatedFieldsPref);
+
+		setPreviewCleanUpIndex(0, invertEqualsPref);
+		setPreviewCleanUpIndex(1, standardComparisonPref);
+		setPreviewCleanUpIndex(2, bitwiseComparisonPref);
+		setPreviewCleanUpIndex(3, inlineDeprecatedMethodCallPref);
+		setPreviewCleanUpIndex(4, replaceDeprecatedFieldsPref);
 	}
 }

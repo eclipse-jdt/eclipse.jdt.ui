@@ -122,5 +122,19 @@ public final class CodeStyleTabPage extends AbstractCleanUpTabPage {
 
 		CheckboxPreference simplifyLambdaExpressionAndMethodRef= createCheckboxPref(functionalInterfacesGroup, numColumns, CleanUpMessages.CodeStyleTabPage_CheckboxName_SimplifyLambdaExpressionAndMethodRefSyntax, CleanUpConstants.SIMPLIFY_LAMBDA_EXPRESSION_AND_METHOD_REF, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(simplifyLambdaExpressionAndMethodRef);
+
+		setPreviewCleanUpIndex(0, useBlockPref);
+		setPreviewCleanUpIndex(1, switchPref);
+		setPreviewCleanUpIndex(2, addAllPref);
+		setPreviewCleanUpIndex(3, elseIf);
+		setPreviewCleanUpIndex(4, reduceIndentationPref);
+		setPreviewCleanUpIndex(5, useParenthesesPref);
+		setPreviewCleanUpIndex(6, extractIncrementPref);
+		setPreviewCleanUpIndex(7, pullUpAssignmentPref);
+		setPreviewCleanUpIndex(8, numberSuffixPref);
+		setPreviewCleanUpIndex(9, instanceofPref);
+		setPreviewCleanUpIndex(10, useFinalPref);
+		setPreviewCleanUpIndex(11, simplifyIfElse);
+		setPreviewCleanUpIndex(12, simplifyLambdaExpressionAndMethodRef);
 	}
 }
