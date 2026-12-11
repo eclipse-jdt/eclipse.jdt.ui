@@ -28,6 +28,8 @@ public abstract class AbstractCleanUpTabPage extends CleanUpTabPage {
 	private Map<String, String> fValues;
 	private int[] fPreviewLineStarts;
 	private int fPreviewTotalLines;
+	private int[] fSectionLineStarts;
+	private int fSectionCount;
 
 	public AbstractCleanUpTabPage() {
 		super();
@@ -78,7 +80,31 @@ public abstract class AbstractCleanUpTabPage extends CleanUpTabPage {
 			currentLine++;
 		}
 		fPreviewTotalLines= currentLine;
-		return buf.toString();
+		String previewText= buf.toString();
+		computeSections(previewText);
+		return previewText;
+	}
+
+	private void computeSections(String previewText) {
+		String[] lines= previewText.split("\n", -1); //$NON-NLS-1$
+		int count= 0;
+		boolean prevBlank= true;
+		for (String line : lines) {
+			if (!line.isBlank() && prevBlank) {
+				count++;
+			}
+			prevBlank= line.isBlank();
+		}
+		fSectionLineStarts= new int[count];
+		fSectionCount= count;
+		int idx= 0;
+		prevBlank= true;
+		for (int i= 0; i < lines.length; i++) {
+			if (!lines[i].isBlank() && prevBlank) {
+				fSectionLineStarts[idx++]= i;
+			}
+			prevBlank= lines[i].isBlank();
+		}
 	}
 
 	protected void setPreviewCleanUpIndex(int cleanupIndex, ButtonPreference... prefs) {
@@ -92,6 +118,37 @@ public abstract class AbstractCleanUpTabPage extends CleanUpTabPage {
 						}));
 			}
 		}
+	}
+
+	protected void setPreviewSection(int sectionIndex, ButtonPreference... prefs) {
+		for (ButtonPreference pref : prefs) {
+			if (pref.getControl() != null) {
+				pref.getControl().addListener(SWT.Selection, _ ->
+						pref.getControl().getDisplay().asyncExec(() -> {
+							if (!pref.getControl().isDisposed()) {
+								scrollToPreviewSection(sectionIndex);
+							}
+						}));
+			}
+		}
+	}
+
+	private void scrollToPreviewSection(int sectionIndex) {
+		if (fSectionLineStarts == null || sectionIndex < 0 || sectionIndex >= fSectionCount) {
+			return;
+		}
+		int startLine= fSectionLineStarts[sectionIndex];
+		int endLine;
+		if (sectionIndex + 1 < fSectionCount) {
+			endLine= fSectionLineStarts[sectionIndex + 1] - 2;
+			if (endLine < startLine) {
+				endLine= startLine;
+			}
+		} else {
+			endLine= fPreviewTotalLines > 0 ? fPreviewTotalLines - 1 : startLine;
+		}
+		int midLine= (startLine + endLine) / 2;
+		scrollPreviewToLine(midLine);
 	}
 
 	private void scrollToCleanUpPreview(int cleanupIndex) {
