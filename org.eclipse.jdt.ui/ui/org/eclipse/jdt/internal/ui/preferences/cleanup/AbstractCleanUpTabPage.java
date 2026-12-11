@@ -84,7 +84,12 @@ public abstract class AbstractCleanUpTabPage extends CleanUpTabPage {
 	protected void setPreviewCleanUpIndex(int cleanupIndex, ButtonPreference... prefs) {
 		for (ButtonPreference pref : prefs) {
 			if (pref.getControl() != null) {
-				pref.getControl().addListener(SWT.Selection, _ -> scrollToCleanUpPreview(cleanupIndex));
+				pref.getControl().addListener(SWT.Selection, _ ->
+						pref.getControl().getDisplay().asyncExec(() -> {
+							if (!pref.getControl().isDisposed()) {
+								scrollToCleanUpPreview(cleanupIndex);
+							}
+						}));
 			}
 		}
 	}

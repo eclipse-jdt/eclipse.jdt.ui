@@ -133,7 +133,7 @@ public final class CodeStyleTabPage extends AbstractCleanUpTabPage {
 		setPreviewCleanUpIndex(7, pullUpAssignmentPref);
 		setPreviewCleanUpIndex(8, numberSuffixPref);
 		setPreviewCleanUpIndex(9, instanceofPref);
-		setPreviewCleanUpIndex(10, useFinalPref);
+		setPreviewCleanUpIndex(10, useFinalPref, useFinalFieldsPref, useFinalParametersPref, useFinalVariablesPref);
 		setPreviewCleanUpIndex(11, simplifyIfElse);
 		setPreviewCleanUpIndex(12, simplifyLambdaExpressionAndMethodRef);
 	}

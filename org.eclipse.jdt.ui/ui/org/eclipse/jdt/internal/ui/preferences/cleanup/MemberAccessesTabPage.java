@@ -82,6 +82,7 @@ public final class MemberAccessesTabPage extends AbstractCleanUpTabPage {
 		final CheckboxPreference accessesThroughInstancesPref= createCheckboxPref(staticGroup, numColumns - 1, CleanUpMessages.MemberAccessesTabPage_CheckboxName_ChangeAccessesThroughInstances, CleanUpConstants.MEMBER_ACCESSES_STATIC_QUALIFY_WITH_DECLARING_CLASS_INSTANCE_ACCESS, CleanUpModifyDialog.FALSE_TRUE);
 		registerSlavePreference(staticMemberPref, new CheckboxPreference[] {staticFieldPref, staticMethodPref, accessesThroughSubtypesPref, accessesThroughInstancesPref});
 
-		setPreviewCleanUpIndex(0, thisFieldPref, thisMethodPref, staticMemberPref);
+		setPreviewCleanUpIndex(0, thisFieldPref, thisMethodPref, staticMemberPref,
+				staticFieldPref, staticMethodPref, accessesThroughSubtypesPref, accessesThroughInstancesPref);
     }
 }

@@ -134,7 +134,7 @@ public final class PerformanceTabPage extends AbstractCleanUpTabPage {
 		setPreviewCleanUpIndex(10, primitiveSerializationPref);
 		setPreviewCleanUpIndex(11, primitiveRatherThanWrapperPref);
 		setPreviewCleanUpIndex(12, precompileRegExPref);
-		setPreviewCleanUpIndex(13, stringBufferToStringBuilderPref);
+		setPreviewCleanUpIndex(13, stringBufferToStringBuilderPref, onlyLocalsPref);
 		setPreviewCleanUpIndex(14, noStringCreation);
 		setPreviewCleanUpIndex(15, booleanLiteral);
 	}

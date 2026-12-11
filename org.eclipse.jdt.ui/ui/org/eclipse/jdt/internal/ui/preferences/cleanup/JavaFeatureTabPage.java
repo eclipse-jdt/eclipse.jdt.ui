@@ -167,19 +167,21 @@ public final class JavaFeatureTabPage extends AbstractCleanUpTabPage {
 		setPreviewCleanUpIndex(1, patternMatchingForInstanceof);
 		setPreviewCleanUpIndex(2, convertToSwitchExpressions);
 		setPreviewCleanUpIndex(3, useVarPref);
-		setPreviewCleanUpIndex(4, convertFunctionalInterfaces);
+		setPreviewCleanUpIndex(4, convertFunctionalInterfaces, simplifyLambda);
 		setPreviewCleanUpIndex(5, comparingOnCriteria);
 		setPreviewCleanUpIndex(6, join);
 		setPreviewCleanUpIndex(7, tryWithResource);
-		setPreviewCleanUpIndex(8, stringConcatToTextBlock);
+		setPreviewCleanUpIndex(8, stringConcatToTextBlock, convertStringBufferBuilderToTextBlock);
 		setPreviewCleanUpIndex(9, multiCatch);
 		setPreviewCleanUpIndex(10, typeArgs);
 		setPreviewCleanUpIndex(11, hash);
 		setPreviewCleanUpIndex(12, objectsEquals);
-		setPreviewCleanUpIndex(13, convertLoop);
+		setPreviewCleanUpIndex(13, convertLoop, convertLoopOnlyIfLoopVariableUsed);
 		setPreviewCleanUpIndex(14, autoboxing);
 		setPreviewCleanUpIndex(15, unboxing);
 		setPreviewCleanUpIndex(16, patternInstanceofToSwitch);
-		setPreviewCleanUpIndex(17, systemconstants, javaVersionSpecProperty);
+		setPreviewCleanUpIndex(17, systemconstants, javaVersionSpecProperty,
+				systemconstantsFileSeparator, systemconstantsPathSeparator, systemconstantsLineSeparator,
+				systemconstantsFileEncoding, systemconstantsBoxedTypeProperty, systemconstantsJavaVersionProperty);
 	}
 }

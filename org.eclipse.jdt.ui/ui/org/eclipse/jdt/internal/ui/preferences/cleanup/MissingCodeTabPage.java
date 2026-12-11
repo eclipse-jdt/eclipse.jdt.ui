@@ -60,7 +60,7 @@ public final class MissingCodeTabPage extends AbstractCleanUpTabPage {
 
 		overrideInterfacePref.setEnabled(overridePref.getEnabled() && overridePref.getChecked());
 
-		setPreviewCleanUpIndex(0, annotationsPref);
+		setPreviewCleanUpIndex(0, annotationsPref, overridePref, overrideInterfacePref, deprecatedPref);
 
 		if (!isSaveAction()) {
 			Group pppGroup= createGroup(numColumns, composite, CleanUpMessages.MissingCodeTabPage_GroupName_PotentialProgrammingProblems);

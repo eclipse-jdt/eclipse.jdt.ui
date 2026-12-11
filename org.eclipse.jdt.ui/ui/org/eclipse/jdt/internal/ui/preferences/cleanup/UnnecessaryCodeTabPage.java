@@ -191,7 +191,7 @@ public final class UnnecessaryCodeTabPage extends AbstractCleanUpTabPage {
 		CheckboxPreference unloopedWhile= createCheckboxPref(unnecessaryGroup, numColumns, CleanUpMessages.UnnecessaryCodeTabPage_CheckboxName_UnloopedWhile, CleanUpConstants.UNLOOPED_WHILE, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(unloopedWhile);
 
-		setPreviewCleanUpIndex(0, removeImports, unusedMembersPref, unusedParameters, removeLocals);
+		setPreviewCleanUpIndex(0, removeImports, unusedMembersPref, typesPref, constructorPref, fieldsPref, methodsPref, unusedParameters, removeLocals);
 		setPreviewCleanUpIndex(1, casts, nls);
 		setPreviewCleanUpIndex(2, suppressWarnings);
 		setPreviewCleanUpIndex(3, substring);
@@ -206,7 +206,7 @@ public final class UnnecessaryCodeTabPage extends AbstractCleanUpTabPage {
 		setPreviewCleanUpIndex(13, mapMethod);
 		setPreviewCleanUpIndex(14, collectionCloning);
 		setPreviewCleanUpIndex(15, mapCloning);
-		setPreviewCleanUpIndex(16, overriddenAssignment);
+		setPreviewCleanUpIndex(16, overriddenAssignment, moveDeclaration);
 		setPreviewCleanUpIndex(17, modifiers);
 		setPreviewCleanUpIndex(18, embeddedIf);
 		setPreviewCleanUpIndex(19, semicolons);
