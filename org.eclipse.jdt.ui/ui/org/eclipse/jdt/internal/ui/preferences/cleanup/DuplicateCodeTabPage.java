@@ -52,42 +52,42 @@ public final class DuplicateCodeTabPage extends AbstractCleanUpTabPage {
 	@Override
 	protected void doCreatePreferences(Composite composite, int numColumns) {
 		Group duplicateGroup= createGroup(numColumns, composite, CleanUpMessages.DuplicateCodeTabPage_GroupName_DuplicateCode);
+		int index= 0;
 
 		final CheckboxPreference operandFactorization= createCheckboxPref(duplicateGroup, numColumns, CleanUpMessages.DuplicateCodeTabPage_CheckboxName_OperandFactorization, CleanUpConstants.OPERAND_FACTORIZATION, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(operandFactorization);
+		setPreviewCleanUpIndex(index++, operandFactorization);
 
 		final CheckboxPreference ternaryOperator= createCheckboxPref(duplicateGroup, numColumns, CleanUpMessages.DuplicateCodeTabPage_CheckboxName_TernaryOperator, CleanUpConstants.TERNARY_OPERATOR, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(ternaryOperator);
+		setPreviewCleanUpIndex(index++, ternaryOperator);
 
 		final CheckboxPreference strictlyEqualOrDifferent= createCheckboxPref(duplicateGroup, numColumns, CleanUpMessages.DuplicateCodeTabPage_CheckboxName_StrictlyEqualOrDifferent, CleanUpConstants.STRICTLY_EQUAL_OR_DIFFERENT, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(strictlyEqualOrDifferent);
+		setPreviewCleanUpIndex(index++, strictlyEqualOrDifferent);
 
 		final CheckboxPreference mergeConditionalBlocks= createCheckboxPref(duplicateGroup, numColumns, CleanUpMessages.DuplicateCodeTabPage_CheckboxName_MergeConditionalBlocks, CleanUpConstants.MERGE_CONDITIONAL_BLOCKS, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(mergeConditionalBlocks);
+		setPreviewCleanUpIndex(index++, mergeConditionalBlocks);
 
 		final CheckboxPreference controlFlowMerge= createCheckboxPref(duplicateGroup, numColumns, CleanUpMessages.DuplicateCodeTabPage_CheckboxName_ControlFlowMerge, CleanUpConstants.CONTROLFLOW_MERGE, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(controlFlowMerge);
+		setPreviewCleanUpIndex(index++, controlFlowMerge);
 
 		final CheckboxPreference oneIfRatherThanDuplicateBlocksThatFallThrough= createCheckboxPref(duplicateGroup, numColumns, CleanUpMessages.DuplicateCodeTabPage_CheckboxName_OneIfRatherThanDuplicateBlocksThatFallThrough, CleanUpConstants.ONE_IF_RATHER_THAN_DUPLICATE_BLOCKS_THAT_FALL_THROUGH, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(oneIfRatherThanDuplicateBlocksThatFallThrough);
+		setPreviewCleanUpIndex(index++, oneIfRatherThanDuplicateBlocksThatFallThrough);
 
 		final CheckboxPreference redundantFallingThroughBlockEnd= createCheckboxPref(duplicateGroup, numColumns, CleanUpMessages.DuplicateCodeTabPage_CheckboxName_RedundantFallingThroughBlockEnd, CleanUpConstants.REDUNDANT_FALLING_THROUGH_BLOCK_END, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(redundantFallingThroughBlockEnd);
+		setPreviewCleanUpIndex(index++, redundantFallingThroughBlockEnd);
 
 		final CheckboxPreference redundantIfCondition= createCheckboxPref(duplicateGroup, numColumns, CleanUpMessages.DuplicateCodeTabPage_CheckboxName_RedundantIfCondition, CleanUpConstants.REDUNDANT_IF_CONDITION, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(redundantIfCondition);
+		setPreviewCleanUpIndex(index++, redundantIfCondition);
 
 		final CheckboxPreference pullOutIfFromIfElse= createCheckboxPref(duplicateGroup, numColumns, CleanUpMessages.DuplicateCodeTabPage_CheckboxName_PullOutIfFromIfElse, CleanUpConstants.PULL_OUT_IF_FROM_IF_ELSE, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(pullOutIfFromIfElse);
-
-		setPreviewCleanUpIndex(0, operandFactorization);
-		setPreviewCleanUpIndex(1, ternaryOperator);
-		setPreviewCleanUpIndex(2, strictlyEqualOrDifferent);
-		setPreviewCleanUpIndex(3, mergeConditionalBlocks);
-		setPreviewCleanUpIndex(4, controlFlowMerge);
-		setPreviewCleanUpIndex(5, oneIfRatherThanDuplicateBlocksThatFallThrough);
-		setPreviewCleanUpIndex(6, redundantFallingThroughBlockEnd);
-		setPreviewCleanUpIndex(7, redundantIfCondition);
-		setPreviewCleanUpIndex(8, pullOutIfFromIfElse);
+		setPreviewCleanUpIndex(index++, pullOutIfFromIfElse);
 	}
 }

@@ -47,39 +47,44 @@ public final class JavaFeatureTabPage extends AbstractCleanUpTabPage {
 	protected AbstractCleanUp[] createPreviewCleanUps(final Map<String, String> values) {
 		return new AbstractCleanUp[] {
 				new ModuleImportsCleanUpCore(values),
+				new PatternInstanceofToSwitchCleanUpCore(values),
 				new PatternMatchingForInstanceofCleanUpCore(values),
+				new StringConcatToTextBlockCleanUpCore(values),
 				new SwitchExpressionsCleanUpCore(values),
 				new VarCleanUpCore(values),
 				new LambdaExpressionsCleanUpCore(values),
 				new ComparingOnCriteriaCleanUpCore(values),
 				new JoinCleanUp(values),
 				new TryWithResourceCleanUp(values),
-				new StringConcatToTextBlockCleanUpCore(values),
 				new MultiCatchCleanUpCore(values),
 				new TypeParametersCleanUpCore(values),
 				new HashCleanUp(values),
 				new ObjectsEqualsCleanUp(values),
+				new ConstantsForSystemPropertyCleanUpCore(values),
 				new ConvertLoopCleanUpCore(values),
 				new AutoboxingCleanUpCore(values),
-				new UnboxingCleanUp(values),
-				new PatternInstanceofToSwitchCleanUpCore(values),
-				new ConstantsForSystemPropertyCleanUpCore(values)
+				new UnboxingCleanUp(values)
 		};
 	}
 
 	@Override
 	protected void doCreatePreferences(final Composite composite, final int numColumns) {
+		int index= 0;
+
 		Group java25Group= createGroup(numColumns, composite, CleanUpMessages.JavaFeatureTabPage_GroupName_Java25);
 		CheckboxPreference useImportModule= createCheckboxPref(java25Group, numColumns, CleanUpMessages.JavaFeatureTabPage_CheckboxName_UseModuleImports, CleanUpConstants.USE_MODULE_IMPORTS, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(useImportModule);
+		setPreviewCleanUpIndex(index++, useImportModule);
 
 		Group java21Group= createGroup(numColumns, composite, CleanUpMessages.JavaFeatureTabPage_GroupName_Java21);
 		CheckboxPreference patternInstanceofToSwitch= createCheckboxPref(java21Group, numColumns, CleanUpMessages.JavaFeatureTabPage_CheckboxName_PatternInstanceofToSwitch, CleanUpConstants.USE_SWITCH_FOR_INSTANCEOF_PATTERN, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(patternInstanceofToSwitch);
+		setPreviewCleanUpIndex(index++, patternInstanceofToSwitch);
 
 		Group java16Group= createGroup(numColumns, composite, CleanUpMessages.JavaFeatureTabPage_GroupName_Java16);
 		CheckboxPreference patternMatchingForInstanceof= createCheckboxPref(java16Group, numColumns, CleanUpMessages.JavaFeatureTabPage_CheckboxName_PatternMatchingForInstanceof, CleanUpConstants.USE_PATTERN_MATCHING_FOR_INSTANCEOF, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(patternMatchingForInstanceof);
+		setPreviewCleanUpIndex(index++, patternMatchingForInstanceof);
 
 		Group java15Group= createGroup(numColumns, composite, CleanUpMessages.JavaFeatureTabPage_GroupName_Java15);
 		CheckboxPreference stringConcatToTextBlock= createCheckboxPref(java15Group, numColumns, CleanUpMessages.JavaFeatureTabPage_CheckboxName_StringConcatToTextBlock, CleanUpConstants.STRINGCONCAT_TO_TEXTBLOCK, CleanUpModifyDialog.FALSE_TRUE);
@@ -87,17 +92,20 @@ public final class JavaFeatureTabPage extends AbstractCleanUpTabPage {
 		intent(java15Group);
 		CheckboxPreference convertStringBufferBuilderToTextBlock= createCheckboxPref(java15Group, 1, CleanUpMessages.JavaFeatureTabPage_CheckboxName_StringBufferBuilderToTextBlock, CleanUpConstants.STRINGCONCAT_STRINGBUFFER_STRINGBUILDER, CleanUpModifyDialog.FALSE_TRUE);
 		registerSlavePreference(stringConcatToTextBlock, new CheckboxPreference[] {convertStringBufferBuilderToTextBlock});
+		setPreviewCleanUpIndex(index++, stringConcatToTextBlock, convertStringBufferBuilderToTextBlock);
 
 		Group java14Group= createGroup(numColumns, composite, CleanUpMessages.JavaFeatureTabPage_GroupName_Java14);
 
 		CheckboxPreference convertToSwitchExpressions= createCheckboxPref(java14Group, numColumns, CleanUpMessages.JavaFeatureTabPage_CheckboxName_ConvertToSwitchExpressions, CleanUpConstants.CONTROL_STATEMENTS_CONVERT_TO_SWITCH_EXPRESSIONS, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(convertToSwitchExpressions);
+		setPreviewCleanUpIndex(index++, convertToSwitchExpressions);
 
 		Group java10Group= createGroup(numColumns, composite, CleanUpMessages.JavaFeatureTabPage_GroupName_Java10);
 
 		CheckboxPreference useVarPref= createCheckboxPref(java10Group, numColumns, CleanUpMessages.JavaFeatureTabPage_CheckboxName_UseVar, CleanUpConstants.USE_VAR,
 				CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(useVarPref);
+		setPreviewCleanUpIndex(index++, useVarPref);
 		CheckboxPreference javaVersionSpecProperty= createCheckboxPref(java10Group, numColumns, CleanUpMessages.JavaFeatureTabPage_CheckboxName_ConstantsForSystemProperty_JavaVersionSpecProperty, CleanUpConstants.CONSTANTS_FOR_SYSTEM_PROPERTY_JAVA_SPECIFICATION_VERSION, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(javaVersionSpecProperty);
 
@@ -113,29 +121,37 @@ public final class JavaFeatureTabPage extends AbstractCleanUpTabPage {
 		intent(java1d8Group);
 		CheckboxPreference simplifyLambda= createCheckboxPref(java1d8Group, 2, CleanUpMessages.JavaFeatureTabPage_CheckboxName_AlsoSimplifyLambda, CleanUpConstants.ALSO_SIMPLIFY_LAMBDA, CleanUpModifyDialog.FALSE_TRUE);
 		registerSlavePreference(convertFunctionalInterfaces, new CheckboxPreference[] { simplifyLambda });
+		setPreviewCleanUpIndex(index++, convertFunctionalInterfaces, simplifyLambda);
 
 		CheckboxPreference comparingOnCriteria= createCheckboxPref(java1d8Group, numColumns, CleanUpMessages.JavaFeatureTabPage_CheckboxName_ComparingOnCriteria, CleanUpConstants.COMPARING_ON_CRITERIA, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(comparingOnCriteria);
+		setPreviewCleanUpIndex(index++, comparingOnCriteria);
 
 		CheckboxPreference join= createCheckboxPref(java1d8Group, numColumns, CleanUpMessages.JavaFeatureTabPage_CheckboxName_Join, CleanUpConstants.JOIN, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(join);
+		setPreviewCleanUpIndex(index++, join);
 
 		Group java1d7Group= createGroup(numColumns, composite, CleanUpMessages.JavaFeatureTabPage_GroupName_Java1d7);
 
 		CheckboxPreference tryWithResource= createCheckboxPref(java1d7Group, numColumns, CleanUpMessages.JavaFeatureTabPage_CheckboxName_TryWithResource, CleanUpConstants.TRY_WITH_RESOURCE, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(tryWithResource);
+		setPreviewCleanUpIndex(index++, tryWithResource);
 
 		CheckboxPreference multiCatch= createCheckboxPref(java1d7Group, numColumns, CleanUpMessages.JavaFeatureTabPage_CheckboxName_MultiCatch, CleanUpConstants.MULTI_CATCH, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(multiCatch);
+		setPreviewCleanUpIndex(index++, multiCatch);
 
 		CheckboxPreference typeArgs= createCheckboxPref(java1d7Group, numColumns, CleanUpMessages.JavaFeatureTabPage_CheckboxName_RedundantTypeArguments, CleanUpConstants.REMOVE_REDUNDANT_TYPE_ARGUMENTS, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(typeArgs);
+		setPreviewCleanUpIndex(index++, typeArgs);
 
 		CheckboxPreference hash= createCheckboxPref(java1d7Group, numColumns, CleanUpMessages.JavaFeatureTabPage_CheckboxName_Hash, CleanUpConstants.MODERNIZE_HASH, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(hash);
+		setPreviewCleanUpIndex(index++, hash);
 
 		CheckboxPreference objectsEquals= createCheckboxPref(java1d7Group, numColumns, CleanUpMessages.JavaFeatureTabPage_CheckboxName_ObjectsEquals, CleanUpConstants.USE_OBJECTS_EQUALS, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(objectsEquals);
+		setPreviewCleanUpIndex(index++, objectsEquals);
 
 		CheckboxPreference systemconstants= createCheckboxPref(java1d7Group, numColumns, CleanUpMessages.JavaFeatureTabPage_CheckboxName_ConstantsForSystemProperty, CleanUpConstants.CONSTANTS_FOR_SYSTEM_PROPERTY, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(systemconstants);
@@ -148,6 +164,9 @@ public final class JavaFeatureTabPage extends AbstractCleanUpTabPage {
 		CheckboxPreference systemconstantsBoxedTypeProperty= createCheckboxPref(java1d7Group, 1, CleanUpMessages.JavaFeatureTabPage_CheckboxName_ConstantsForSystemProperty_BoxedTypeProperty, CleanUpConstants.CONSTANTS_FOR_SYSTEM_PROPERTY_BOXED, CleanUpModifyDialog.FALSE_TRUE);
 		CheckboxPreference systemconstantsJavaVersionProperty= createCheckboxPref(java1d7Group, 1, CleanUpMessages.JavaFeatureTabPage_CheckboxName_ConstantsForSystemProperty_JavaVersionProperty, CleanUpConstants.CONSTANTS_FOR_SYSTEM_PROPERTY_JAVA_RUNTIME_VERSION, CleanUpModifyDialog.FALSE_TRUE);
 		registerSlavePreference(systemconstants, new CheckboxPreference[] {systemconstantsFileSeparator,systemconstantsPathSeparator,systemconstantsLineSeparator,systemconstantsFileEncoding,systemconstantsBoxedTypeProperty,systemconstantsJavaVersionProperty});
+		setPreviewCleanUpIndex(index++, systemconstants, javaVersionSpecProperty,
+				systemconstantsFileSeparator, systemconstantsPathSeparator, systemconstantsLineSeparator,
+				systemconstantsFileEncoding, systemconstantsBoxedTypeProperty, systemconstantsJavaVersionProperty);
 
 		Group java1d5Group= createGroup(numColumns, composite, CleanUpMessages.JavaFeatureTabPage_GroupName_Java1d5);
 
@@ -156,32 +175,14 @@ public final class JavaFeatureTabPage extends AbstractCleanUpTabPage {
 		intent(java1d5Group);
 		CheckboxPreference convertLoopOnlyIfLoopVariableUsed= createCheckboxPref(java1d5Group, 1, CleanUpMessages.JavaFeatureTabPage_CheckboxName_ConvertLoopOnlyIfLoopVarUsed, CleanUpConstants.CONTROL_STATEMENTS_CONVERT_FOR_LOOP_ONLY_IF_LOOP_VAR_USED, CleanUpModifyDialog.FALSE_TRUE);
 		registerSlavePreference(convertLoop, new CheckboxPreference[] {convertLoopOnlyIfLoopVariableUsed});
+		setPreviewCleanUpIndex(index++, convertLoop, convertLoopOnlyIfLoopVariableUsed);
 
 		CheckboxPreference autoboxing= createCheckboxPref(java1d5Group, numColumns, CleanUpMessages.JavaFeatureTabPage_CheckboxName_Autoboxing, CleanUpConstants.USE_AUTOBOXING, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(autoboxing);
+		setPreviewCleanUpIndex(index++, autoboxing);
 
 		CheckboxPreference unboxing= createCheckboxPref(java1d5Group, numColumns, CleanUpMessages.JavaFeatureTabPage_CheckboxName_Unboxing, CleanUpConstants.USE_UNBOXING, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(unboxing);
-
-		setPreviewCleanUpIndex(0, useImportModule);
-		setPreviewCleanUpIndex(1, patternMatchingForInstanceof);
-		setPreviewCleanUpIndex(2, convertToSwitchExpressions);
-		setPreviewCleanUpIndex(3, useVarPref);
-		setPreviewCleanUpIndex(4, convertFunctionalInterfaces, simplifyLambda);
-		setPreviewCleanUpIndex(5, comparingOnCriteria);
-		setPreviewCleanUpIndex(6, join);
-		setPreviewCleanUpIndex(7, tryWithResource);
-		setPreviewCleanUpIndex(8, stringConcatToTextBlock, convertStringBufferBuilderToTextBlock);
-		setPreviewCleanUpIndex(9, multiCatch);
-		setPreviewCleanUpIndex(10, typeArgs);
-		setPreviewCleanUpIndex(11, hash);
-		setPreviewCleanUpIndex(12, objectsEquals);
-		setPreviewCleanUpIndex(13, convertLoop, convertLoopOnlyIfLoopVariableUsed);
-		setPreviewCleanUpIndex(14, autoboxing);
-		setPreviewCleanUpIndex(15, unboxing);
-		setPreviewCleanUpIndex(16, patternInstanceofToSwitch);
-		setPreviewCleanUpIndex(17, systemconstants, javaVersionSpecProperty,
-				systemconstantsFileSeparator, systemconstantsPathSeparator, systemconstantsLineSeparator,
-				systemconstantsFileEncoding, systemconstantsBoxedTypeProperty, systemconstantsJavaVersionProperty);
+		setPreviewCleanUpIndex(index++, unboxing);
 	}
 }
