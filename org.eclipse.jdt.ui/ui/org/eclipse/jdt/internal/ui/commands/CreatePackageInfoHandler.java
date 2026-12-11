@@ -26,7 +26,11 @@ import org.eclipse.core.resources.IFile;
 
 import org.eclipse.jface.viewers.IStructuredSelection;
 
+import org.eclipse.ui.IWorkbenchPage;
+import org.eclipse.ui.IWorkbenchWindow;
+import org.eclipse.ui.PartInitException;
 import org.eclipse.ui.handlers.HandlerUtil;
+import org.eclipse.ui.ide.IDE;
 
 import org.eclipse.jdt.core.IPackageFragment;
 
@@ -59,10 +63,26 @@ public class CreatePackageInfoHandler extends AbstractHandler {
 		}
 		try {
 			generatePackageInfoContent(pack);
+			openInEditor(HandlerUtil.getActiveWorkbenchWindow(event), file);
 		} catch (CoreException e) {
 			JavaPlugin.log(e);
 		}
 		return null;
+	}
+
+	private void openInEditor(IWorkbenchWindow window, IFile file) {
+		if (window == null) {
+			return;
+		}
+		IWorkbenchPage page= window.getActivePage();
+		if (page == null || !file.exists()) {
+			return;
+		}
+		try {
+			IDE.openEditor(page, file, true);
+		} catch (PartInitException e) {
+			JavaPlugin.log(e);
+		}
 	}
 
 	private void generatePackageInfoContent(IPackageFragment pack) throws CoreException {
@@ -71,5 +91,15 @@ public class CreatePackageInfoHandler extends AbstractHandler {
 		fileContent.append(pack.getElementName());
 		fileContent.append(";"); //$NON-NLS-1$
 		InfoFilesUtil.createInfoJavaFile(PACKAGE_INFO_JAVA_FILENAME, fileContent.toString(), pack, false, new NullProgressMonitor());
+	}
+
+	public static boolean checkIfPackageInfoExists(IStructuredSelection selection) {
+		if (selection.getFirstElement() instanceof IPackageFragment pack) {
+			if (pack.getResource() instanceof IContainer container) {
+				IFile iFile = container.getFile(IPath.fromOSString(PACKAGE_INFO_JAVA_FILENAME));
+				return iFile.exists();
+			}
+		}
+		return false;
 	}
 }

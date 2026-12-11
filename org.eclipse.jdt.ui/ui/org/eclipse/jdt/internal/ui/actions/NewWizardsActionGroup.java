@@ -75,7 +75,8 @@ public class NewWizardsActionGroup extends ActionGroup {
 		        MenuManager newMenu= new MenuManager(ActionMessages.NewWizardsActionGroup_new);
 		        menu.appendToGroup(IContextMenuConstants.GROUP_NEW, newMenu);
 		        newMenu.add(getNewWizardMenu());
-		        if (isSinglePackage((IStructuredSelection)selection)) {
+				if (isSinglePackage((IStructuredSelection) selection) &&
+						!CreatePackageInfoHandler.checkIfPackageInfoExists((IStructuredSelection) selection)) {
 			        newMenu.add(new Separator());
 			        newMenu.add(new CommandContributionItem(new CommandContributionItemParameter(
 					        fSite, null, CreatePackageInfoHandler.CREATE_FIXED_NAME_FILE_COMMAND_ID, CommandContributionItem.STYLE_PUSH)));
