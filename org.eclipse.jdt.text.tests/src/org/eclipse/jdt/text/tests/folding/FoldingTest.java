@@ -17,6 +17,7 @@ import static org.junit.Assume.assumeFalse;
 import static org.junit.Assume.assumeTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.After;
@@ -30,6 +31,9 @@ import org.junit.runners.Parameterized.Parameters;
 
 import org.eclipse.jdt.testplugin.JavaProjectHelper;
 import org.eclipse.jdt.text.tests.folding.FoldingTestUtils.ProjectionRegion;
+
+import org.eclipse.core.runtime.ILogListener;
+import org.eclipse.core.runtime.IStatus;
 
 import org.eclipse.jface.preference.IPreferenceStore;
 
@@ -59,6 +63,14 @@ public class FoldingTest {
 
 	private IPackageFragment packageFragment;
 
+	private List<IStatus> errorLogs = new ArrayList<>();
+
+	private ILogListener logCollector = (status, _) -> {
+		if (status.getSeverity() == IStatus.ERROR || status.getSeverity() == IStatus.WARNING) {
+			errorLogs.add(status);
+		}
+	};
+
 	@Parameters(name = "Extended folding active: {0}")
 	public static Object[] data() {
 		return new Object[] { true, false };
@@ -77,13 +89,21 @@ public class FoldingTest {
 		packageFragment= sourceFolder.createPackageFragment("org.example.test", false, null);
 		IPreferenceStore store= JavaPlugin.getDefault().getPreferenceStore();
 		store.setValue(PreferenceConstants.EDITOR_NEW_FOLDING_ENABLED, newFoldingActive);
+
+		JavaPlugin.getDefault().getLog().addLogListener(logCollector);
 	}
 
 	@After
 	public void tearDown() throws Exception {
-		JavaProjectHelper.delete(jProject);
+		JavaPlugin.getDefault().getLog().removeLogListener(logCollector);
 		JavaPlugin.getDefault().getPreferenceStore().setToDefault(PreferenceConstants.EDITOR_NEW_FOLDING_ENABLED);
 		TestUtils.waitForEditorJobs(60_000L, true);
+		JavaProjectHelper.delete(jProject);
+
+		// In case of some folding-related failures, an warning is written to the error log.
+		// Verify that these do not happen
+		// See e.g. https://github.com/eclipse-jdt/eclipse.jdt.ui/pull/3117 for an example of where this matters
+		assertEquals(List.of(), errorLogs, "no error logs expected");
 	}
 
 	@Test
