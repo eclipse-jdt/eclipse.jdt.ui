@@ -55,8 +55,8 @@ public final class CodeFormatingTabPage extends AbstractCleanUpTabPage {
 	@Override
 	protected AbstractCleanUp[] createPreviewCleanUps(Map<String, String> values) {
 		return new AbstractCleanUp[] {
-				new ImportsCleanUp(values),
 				new CodeFormatCleanUp(values),
+				new ImportsCleanUp(values),
 				new SortMembersCleanUp(values)
 		};
 	}
@@ -72,6 +72,7 @@ public final class CodeFormatingTabPage extends AbstractCleanUpTabPage {
 
 	@Override
 	protected void doCreatePreferences(Composite composite, int numColumns) {
+		int index= 0;
 
 		Group group= createGroup(numColumns, composite, CleanUpMessages.CodeFormatingTabPage_GroupName_Formatter);
 
@@ -82,6 +83,7 @@ public final class CodeFormatingTabPage extends AbstractCleanUpTabPage {
 				fPreview.setFormat(format.getChecked());
 				fPreview.update();
 			});
+			setPreviewCleanUpIndex(index, format);
 		}
 
 		final CheckboxPreference whiteSpace= createCheckboxPref(group, numColumns, CleanUpMessages.CodeFormatingTabPage_RemoveTrailingWhitespace_checkbox_text, CleanUpConstants.FORMAT_REMOVE_TRAILING_WHITESPACES, CleanUpModifyDialog.FALSE_TRUE);
@@ -96,6 +98,7 @@ public final class CodeFormatingTabPage extends AbstractCleanUpTabPage {
 			fPreview.setCorrectIndentation(correctIndentation.getChecked());
 			fPreview.update();
 		});
+		setPreviewCleanUpIndex(index++, whiteSpace, correctIndentation);
 
 		if (!isSaveAction()) {
 			createLabel(numColumns, group, CleanUpMessages.CodeFormatingTabPage_FormatterSettings_Description).setFont(composite.getFont());
@@ -104,7 +107,9 @@ public final class CodeFormatingTabPage extends AbstractCleanUpTabPage {
 			CheckboxPreference organizeImports= createCheckboxPref(importsGroup, numColumns, CleanUpMessages.CodeFormatingTabPage_OrganizeImports_CheckBoxLable, CleanUpConstants.ORGANIZE_IMPORTS, CleanUpModifyDialog.FALSE_TRUE);
 			registerPreference(organizeImports);
 			createLabel(numColumns, importsGroup, CleanUpMessages.CodeFormatingTabPage_OrganizeImportsSettings_Description).setFont(composite.getFont());
+			setPreviewCleanUpIndex(index, organizeImports);
 		}
+		index++;
 
 		Group sortMembersGroup= createGroup(numColumns, composite, CleanUpMessages.CodeFormatingTabPage_SortMembers_GroupName);
 
@@ -145,6 +150,8 @@ public final class CodeFormatingTabPage extends AbstractCleanUpTabPage {
 		warningLabel.setEnabled(warningEnabled);
 
 		createLabel(numColumns, sortMembersGroup, CleanUpMessages.CodeFormatingTabPage_SortMembers_Description);
+
+		setPreviewCleanUpIndex(index++, sortMembersPref);
 	}
 
 }

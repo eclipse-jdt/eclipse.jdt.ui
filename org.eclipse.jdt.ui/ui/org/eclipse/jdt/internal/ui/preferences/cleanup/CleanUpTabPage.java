@@ -107,6 +107,12 @@ public abstract class CleanUpTabPage extends ModifyDialogTabPage implements ICle
 		fCleanUpPreview.update();
 	}
 
+	protected void scrollPreviewToLine(int line) {
+		if (fCleanUpPreview instanceof CleanUpPreview cleanUpPreview) {
+			cleanUpPreview.scrollToLine(line);
+		}
+	}
+
 	@Override
 	protected void initializePage() {
 		fCleanUpPreview.update();

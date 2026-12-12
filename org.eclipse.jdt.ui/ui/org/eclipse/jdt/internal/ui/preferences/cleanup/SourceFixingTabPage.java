@@ -54,22 +54,28 @@ public final class SourceFixingTabPage extends AbstractCleanUpTabPage {
 		createLabel(numColumns - 1, composite, CleanUpMessages.SourceFixingTabPage_warning);
 
 		Group standardCodeGroup= createGroup(numColumns, composite, CleanUpMessages.SourceFixingTabPage_GroupName_standardCode);
+		int index= 0;
 
 		final CheckboxPreference invertEqualsPref= createCheckboxPref(standardCodeGroup, numColumns, CleanUpMessages.SourceFixingTabPage_CheckboxName_InvertEquals, CleanUpConstants.INVERT_EQUALS, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(invertEqualsPref);
+		setPreviewCleanUpIndex(index++, invertEqualsPref);
 
 		final CheckboxPreference standardComparisonPref= createCheckboxPref(standardCodeGroup, numColumns, CleanUpMessages.SourceFixingTabPage_CheckboxName_StandardComparison, CleanUpConstants.STANDARD_COMPARISON, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(standardComparisonPref);
+		setPreviewCleanUpIndex(index++, standardComparisonPref);
 
 		final CheckboxPreference bitwiseComparisonPref= createCheckboxPref(standardCodeGroup, numColumns, CleanUpMessages.SourceFixingTabPage_CheckboxName_CheckSignOfBitwiseOperation, CleanUpConstants.CHECK_SIGN_OF_BITWISE_OPERATION, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(bitwiseComparisonPref);
+		setPreviewCleanUpIndex(index++, bitwiseComparisonPref);
 
 		Group deprecatedCodeGroup= createGroup(numColumns, composite, CleanUpMessages.SourceFixingTabPage_GroupName_deprecated);
 
 		final CheckboxPreference inlineDeprecatedMethodCallPref= createCheckboxPref(deprecatedCodeGroup, numColumns, CleanUpMessages.SourceFixingTabPage_CheckboxName_ReplaceDeprecatedMethodCall, CleanUpConstants.REPLACE_DEPRECATED_CALLS, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(inlineDeprecatedMethodCallPref);
+		setPreviewCleanUpIndex(index++, inlineDeprecatedMethodCallPref);
 
 		final CheckboxPreference replaceDeprecatedFieldsPref= createCheckboxPref(deprecatedCodeGroup, numColumns, CleanUpMessages.SourceFixingTabPage_CheckboxName_ReplaceDeprecatedField, CleanUpConstants.REPLACE_DEPRECATED_FIELDS, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(replaceDeprecatedFieldsPref);
+		setPreviewCleanUpIndex(index++, replaceDeprecatedFieldsPref);
 	}
 }
