@@ -15,8 +15,11 @@
 package org.eclipse.jdt.ui.tests.packageview;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import java.io.ByteArrayInputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 
 import org.junit.Rule;
 import org.junit.After;
@@ -25,18 +28,26 @@ import org.junit.Test;
 
 import org.eclipse.jdt.testplugin.JavaProjectHelper;
 
+import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.Shell;
+
 import org.eclipse.core.runtime.IAdaptable;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IFolder;
 import org.eclipse.core.resources.IResource;
 
+import org.eclipse.jface.dialogs.IconAndMessageDialog;
+import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.jface.viewers.IStructuredSelection;
 import org.eclipse.jface.viewers.StructuredSelection;
 
 import org.eclipse.ui.IEditorPart;
 import org.eclipse.ui.IWorkbenchPage;
+import org.eclipse.ui.IWorkingSet;
 import org.eclipse.ui.PlatformUI;
+import org.eclipse.ui.part.FileEditorInput;
+import org.eclipse.ui.part.ShowInContext;
 
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.IJavaElement;
@@ -50,6 +61,8 @@ import org.eclipse.jdt.ui.tests.core.rules.ProjectTestSetup;
 
 import org.eclipse.jdt.internal.ui.javaeditor.EditorUtility;
 import org.eclipse.jdt.internal.ui.packageview.PackageExplorerPart;
+import org.eclipse.jdt.internal.ui.workingsets.ViewActionGroup;
+import org.eclipse.jdt.internal.ui.workingsets.WorkingSetFilterActionGroup;
 
 public class PackageExplorerShowInTests {
 	@Rule
@@ -191,5 +204,70 @@ public class PackageExplorerShowInTests {
 		} finally {
 			editor.getSite().getPage().closeEditor(editor, false);
 		}
+	}
+
+	@Test
+	public void testShowInWithElementOfOtherModel() throws Exception {
+		IFile file= fJProject.getProject().getFile("a.c");
+		file.create(new ByteArrayInputStream("int main() {}".getBytes()), true, null);
+		IWorkingSet workingSet= PlatformUI.getWorkbench().getWorkingSetManager().createWorkingSet("ShowInTest", new IAdaptable[] { fJProject });
+		// a C function, for example: no adapter to a Java element or a resource
+		IAdaptable otherElement= new IAdaptable() {
+			@Override
+			public <T> T getAdapter(Class<T> adapter) {
+				return null;
+			}
+		};
+
+		int rootMode= fPackageExplorer.getRootMode();
+		fPackageExplorer.rootModeChanged(PackageExplorerPart.PROJECTS_AS_ROOTS);
+		WorkingSetFilterActionGroup filterGroup= getWorkingSetFilterGroup();
+		filterGroup.setWorkingSet(workingSet, true);
+		Display display= PlatformUI.getWorkbench().getDisplay();
+		StringBuilder dialogs= new StringBuilder();
+		Runnable closeDialog= new Runnable() {
+			@Override
+			public void run() {
+				for (Shell shell : display.getShells()) {
+					if (shell.getData() instanceof MessageDialog dialog) {
+						dialogs.append(shell.getText()).append(": ").append(getMessage(dialog)).append('\n');
+						shell.close();
+					}
+				}
+				display.timerExec(500, this);
+			}
+		};
+		display.timerExec(500, closeDialog);
+		try {
+			boolean shown= fPackageExplorer.show(new ShowInContext(new FileEditorInput(file), new StructuredSelection(otherElement)));
+			assertEquals("no dialog expected", "", dialogs.toString());
+			assertTrue(shown);
+			IStructuredSelection selection= (IStructuredSelection) fPackageExplorer.getTreeViewer().getSelection();
+			assertEquals(1, selection.size());
+			assertEquals(file, selection.getFirstElement());
+		} finally {
+			display.timerExec(-1, closeDialog);
+			filterGroup.setWorkingSet(null, true);
+			fPackageExplorer.rootModeChanged(rootMode);
+		}
+	}
+
+	private static String getMessage(MessageDialog dialog) {
+		try {
+			Field field= IconAndMessageDialog.class.getDeclaredField("message");
+			field.setAccessible(true);
+			return String.valueOf(field.get(dialog));
+		} catch (ReflectiveOperationException e) {
+			return e.toString();
+		}
+	}
+
+	private WorkingSetFilterActionGroup getWorkingSetFilterGroup() throws Exception {
+		Field field= PackageExplorerPart.class.getDeclaredField("fActionSet");
+		field.setAccessible(true);
+		Object actionSet= field.get(fPackageExplorer);
+		Method method= actionSet.getClass().getMethod("getWorkingSetActionGroup");
+		method.setAccessible(true);
+		return ((ViewActionGroup) method.invoke(actionSet)).getFilterGroup();
 	}
 }
