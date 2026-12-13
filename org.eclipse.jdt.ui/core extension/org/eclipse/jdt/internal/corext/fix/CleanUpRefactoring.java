@@ -1220,11 +1220,11 @@ public class CleanUpRefactoring extends Refactoring implements IScheduledRefacto
 		if (component.previews.size() == 1) {
 			name= component.previews.get(0).name();
 		} else {
-			name= "Coordinated cleanup changes: " + component.previews.stream() //$NON-NLS-1$
+			name= Messages.format(FixMessages.CleanUpRefactoring_coordinated_changes, component.previews.stream()
 					.map(CoordinatedCleanUpPreview::name)
 					.distinct()
 					.reduce((left, right) -> left + ", " + right) //$NON-NLS-1$
-					.orElse("coordinated migration"); //$NON-NLS-1$
+					.orElse(FixMessages.CleanUpRefactoring_coordinated_migration));
 		}
 		String description= component.previews.stream()
 				.map(CoordinatedCleanUpPreview::description)
