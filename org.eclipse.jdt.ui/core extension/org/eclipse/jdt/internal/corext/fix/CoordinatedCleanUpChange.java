@@ -29,6 +29,8 @@ import org.eclipse.ltk.core.refactoring.TextEditBasedChangeGroup;
 
 import org.eclipse.jdt.core.ICompilationUnit;
 
+import org.eclipse.jdt.internal.corext.util.Messages;
+
 import org.eclipse.jdt.internal.ui.IJavaStatusConstants;
 import org.eclipse.jdt.internal.ui.JavaPlugin;
 
@@ -208,9 +210,8 @@ public final class CoordinatedCleanUpChange extends Change {
 		if (disabled.isEmpty()) {
 			return new RefactoringStatus();
 		}
-		String message= "The coordinated cleanup candidate must be selected as one atomic unit. " //$NON-NLS-1$
-				+ "Re-enable the complete candidate or deselect its single top-level entry. Disabled parts: " //$NON-NLS-1$
-				+ String.join(", ", disabled); //$NON-NLS-1$
+		String message= Messages.format(FixMessages.CoordinatedCleanUpChange_incomplete_selection,
+				String.join(", ", disabled)); //$NON-NLS-1$
 		return RefactoringStatus.createFatalErrorStatus(message);
 	}
 
