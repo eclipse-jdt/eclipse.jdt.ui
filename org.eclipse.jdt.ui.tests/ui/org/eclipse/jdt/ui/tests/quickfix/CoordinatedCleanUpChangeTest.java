@@ -545,7 +545,7 @@ public class CoordinatedCleanUpChangeTest extends QuickFixTest {
 			if (!affectedUnits.contains(unit)) {
 				return null;
 			}
-			return progressMonitor -> {
+			return _ -> {
 				String name= "Convert the coordinated API"; //$NON-NLS-1$
 				CompilationUnitChange change= new CompilationUnitChange(name, unit);
 				MultiTextEdit root= new MultiTextEdit();
@@ -720,7 +720,7 @@ public class CoordinatedCleanUpChangeTest extends QuickFixTest {
 			if (!affectedUnit.equals(unit)) {
 				return null;
 			}
-			return progressMonitor -> {
+			return _ -> {
 				CompilationUnitChange change= new CompilationUnitChange("Independent local cleanup", unit); //$NON-NLS-1$
 				MultiTextEdit root= new MultiTextEdit();
 				root.addChild(new InsertEdit(0, "// independent\n")); //$NON-NLS-1$
