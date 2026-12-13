@@ -20,8 +20,8 @@ import org.eclipse.osgi.util.NLS;
 
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.custom.SashForm;
-import org.eclipse.swt.custom.ViewForm;
 import org.eclipse.swt.graphics.Image;
+import org.eclipse.swt.layout.FillLayout;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Composite;
@@ -74,7 +74,7 @@ import org.eclipse.jdt.internal.corext.fix.CoordinatedCleanUpChange;
  */
 public final class CoordinatedCleanUpPreviewViewer implements IChangePreviewViewer {
 
-	private AdaptableViewForm root;
+	private AdaptableComposite root;
 	private Label title;
 	private Text description;
 	private TableViewer files;
@@ -90,7 +90,7 @@ public final class CoordinatedCleanUpPreviewViewer implements IChangePreviewView
 		configuration.setLeftLabel(RefactoringMessages.CoordinatedCleanUpPreviewViewer_refactoredSource);
 		configuration.setRightLabel(RefactoringMessages.CoordinatedCleanUpPreviewViewer_originalSource);
 
-		root= new AdaptableViewForm(parent, configuration);
+		root= new AdaptableComposite(parent, configuration);
 		Composite body= new Composite(root, SWT.NONE);
 		body.setLayout(new GridLayout(1, false));
 
@@ -138,7 +138,6 @@ public final class CoordinatedCleanUpPreviewViewer implements IChangePreviewView
 		comparePreviewer= new ComparePreviewer(sash, configuration);
 		sash.setWeights(35, 65);
 
-		root.setContent(body);
 		Dialog.applyDialogFont(root);
 		clear(RefactoringMessages.CoordinatedCleanUpPreviewViewer_selectCandidate);
 	}
@@ -299,12 +298,13 @@ public final class CoordinatedCleanUpPreviewViewer implements IChangePreviewView
 			String type, IResource resource) {
 	}
 
-	private static final class AdaptableViewForm extends ViewForm implements IAdaptable {
+	private static final class AdaptableComposite extends Composite implements IAdaptable {
 		private final CompareConfiguration configuration;
 
-		AdaptableViewForm(Composite parent, CompareConfiguration configuration) {
+		AdaptableComposite(Composite parent, CompareConfiguration configuration) {
 			super(parent, SWT.NONE);
 			this.configuration= configuration;
+			setLayout(new FillLayout());
 		}
 
 		@Override
