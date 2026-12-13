@@ -17,14 +17,20 @@ package org.eclipse.jdt.internal.corext.fix;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Hashtable;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Set;
+import java.util.TreeSet;
 
 import org.eclipse.swt.widgets.Display;
 
@@ -102,6 +108,75 @@ import org.eclipse.jdt.internal.ui.util.Progress;
 public class CleanUpRefactoring extends Refactoring implements IScheduledRefactoring {
 
 	private static final String EXPAND_CLEAN_UP_SCOPE_METHOD= "expandCleanUpScope"; //$NON-NLS-1$
+
+	private static final String COORDINATED_CLEAN_UP_PREVIEW_METHOD= "getCoordinatedCleanUpPreview"; //$NON-NLS-1$
+	private static final String PREVIEW_ID= "id"; //$NON-NLS-1$
+	private static final String PREVIEW_NAME= "name"; //$NON-NLS-1$
+	private static final String PREVIEW_DESCRIPTION= "description"; //$NON-NLS-1$
+	private static final String PREVIEW_COMPILATION_UNITS= "compilationUnits"; //$NON-NLS-1$
+	private static final String PREVIEW_DETAILS= "details"; //$NON-NLS-1$
+
+	private record CoordinatedCleanUpPreview(String id, String name, String description,
+			List<ICompilationUnit> compilationUnits, List<String> details) {
+	}
+
+	private record ModuleChangeDependencies(ICompilationUnit module, Set<ICompilationUnit> sources, int order) {
+	}
+
+	private static final class CoordinatedPreviewComponent {
+		private final List<CoordinatedCleanUpPreview> previews= new ArrayList<>();
+		private final Set<ICompilationUnit> compilationUnits= new LinkedHashSet<>();
+		private final Set<ICompilationUnit> expandedModules= new HashSet<>();
+
+		void add(CoordinatedCleanUpPreview preview,
+				Map<ICompilationUnit, List<ModuleChangeDependencies>> moduleDependencies) {
+			previews.add(preview);
+			compilationUnits.addAll(preview.compilationUnits());
+			TreeSet<ModuleChangeDependencies> pending= new TreeSet<>(Comparator.comparingInt(ModuleChangeDependencies::order));
+			for (ICompilationUnit unit : preview.compilationUnits()) {
+				addModuleDependencies(unit, moduleDependencies, pending);
+			}
+			while (!pending.isEmpty()) {
+				ModuleChangeDependencies dependencies= pending.pollFirst();
+				if (!expandedModules.add(dependencies.module())) {
+					continue;
+				}
+				// Retain the original previews and expand shared contributors once per component.
+				compilationUnits.add(dependencies.module());
+				addModuleDependencies(dependencies.module(), moduleDependencies, pending);
+				dependencies.sources().stream().sorted((left, right) -> left.getHandleIdentifier()
+						.compareTo(right.getHandleIdentifier())).forEach(unit -> {
+							compilationUnits.add(unit);
+							addModuleDependencies(unit, moduleDependencies, pending);
+						});
+			}
+		}
+
+		private void addModuleDependencies(ICompilationUnit unit,
+				Map<ICompilationUnit, List<ModuleChangeDependencies>> moduleDependencies,
+				Set<ModuleChangeDependencies> pending) {
+			for (ModuleChangeDependencies dependencies : moduleDependencies.getOrDefault(unit, List.of())) {
+				if (!expandedModules.contains(dependencies.module())) {
+					pending.add(dependencies);
+				}
+			}
+		}
+
+		void merge(CoordinatedPreviewComponent other) {
+			previews.addAll(other.previews);
+			compilationUnits.addAll(other.compilationUnits);
+			expandedModules.addAll(other.expandedModules);
+		}
+
+		boolean overlaps(CoordinatedCleanUpPreview preview) {
+			for (ICompilationUnit unit : preview.compilationUnits()) {
+				if (compilationUnits.contains(unit)) {
+					return true;
+				}
+			}
+			return false;
+		}
+	}
 
 	private static final class CleanUpRefactoringChange extends DynamicValidationStateChange {
 		private record ExecutionChange(CoordinatedCleanUpChange preview, boolean enabled) {
@@ -728,7 +803,10 @@ public class CleanUpRefactoring extends Refactoring implements IScheduledRefacto
 				if (result.hasFatalError())
 					return result;
 				Change[] changes= cleanUpProject(project, targets, cleanUps, pm);
-				addModuleChanges(change, changes, cleanUps);
+				Map<ICompilationUnit, Set<ICompilationUnit>> moduleChangeSources= new LinkedHashMap<>();
+				changes= addModuleChanges(changes, cleanUps, moduleChangeSources);
+				List<CoordinatedCleanUpPreview> previews= getCoordinatedCleanUpPreviews(project, cleanUps);
+				changes= groupCoordinatedChanges(changes, previews, moduleChangeSources);
 				result.merge(checkPostConditions(Progress.subMonitor(pm, cleanUps.length)));
 				if (result.hasFatalError())
 					return result;
@@ -748,10 +826,15 @@ public class CleanUpRefactoring extends Refactoring implements IScheduledRefacto
 		return result;
 	}
 
-	private void addModuleChanges(CompositeChange result, Change[] changes, ICleanUp[] cleanUps) throws CoreException {
+	private Change[] addModuleChanges(Change[] changes, ICleanUp[] cleanUps,
+			Map<ICompilationUnit, Set<ICompilationUnit>> moduleChangeSources) throws CoreException {
+		List<Change> allChanges= new ArrayList<>();
 		for (ICleanUp cleanUp : cleanUps) {
 			if (cleanUp instanceof ImportsCleanUp importsCleanUp) {
 				for (CompilationUnitChange moduleChange : importsCleanUp.createModuleChanges()) {
+					ICompilationUnit module= moduleChange.getCompilationUnit().getPrimary();
+					moduleChangeSources.computeIfAbsent(module, _ -> new LinkedHashSet<>())
+							.addAll(importsCleanUp.getModuleChangeSources(module));
 					CleanUpChange combined= new CleanUpChange(moduleChange.getName(), moduleChange.getCompilationUnit());
 					TextEdit edit= moduleChange.getEdit();
 					int existingIndex= -1;
@@ -769,13 +852,31 @@ public class CleanUpRefactoring extends Refactoring implements IScheduledRefacto
 					combined.setSaveMode(fLeaveFilesDirty ? TextFileChange.LEAVE_DIRTY : TextFileChange.KEEP_SAVE_STATE);
 					copyChangeGroups(combined, moduleChange);
 					if (existingIndex == -1) {
-						result.add(combined);
+						allChanges.add(combined);
 					} else {
 						changes[existingIndex]= combined;
 					}
 				}
 			}
 		}
+		allChanges.addAll(Arrays.asList(changes));
+		return allChanges.toArray(new Change[allChanges.size()]);
+	}
+
+	private static Map<ICompilationUnit, List<ModuleChangeDependencies>> indexModuleChanges(
+			Map<ICompilationUnit, Set<ICompilationUnit>> moduleChangeSources) {
+		Map<ICompilationUnit, List<ModuleChangeDependencies>> result= new HashMap<>();
+		int order= 0;
+		for (Entry<ICompilationUnit, Set<ICompilationUnit>> entry : moduleChangeSources.entrySet()) {
+			ModuleChangeDependencies dependencies= new ModuleChangeDependencies(entry.getKey(), entry.getValue(), order++);
+			result.computeIfAbsent(entry.getKey(), ignored -> new ArrayList<>()).add(dependencies);
+			for (ICompilationUnit unit : entry.getValue()) {
+				if (!unit.equals(entry.getKey())) {
+					result.computeIfAbsent(unit, ignored -> new ArrayList<>()).add(dependencies);
+				}
+			}
+		}
+		return result;
 	}
 
 	private static boolean supportsScopeExpansion(ICleanUp[] cleanUps) {
@@ -870,15 +971,314 @@ public class CleanUpRefactoring extends Refactoring implements IScheduledRefacto
 				IJavaStatusConstants.INTERNAL_ERROR, message, cause));
 	}
 
-	private void findFilesToBeModified(CompositeChange change, List<IResource> result) throws JavaModelException {
-		for (Change child : change.getChildren()) {
-			if (child instanceof CompositeChange) {
-				findFilesToBeModified((CompositeChange)child, result);
-			} else if (child instanceof MultiStateCompilationUnitChange) {
-				result.add(((MultiStateCompilationUnitChange)child).getCompilationUnit().getCorrespondingResource());
-			} else if (child instanceof CompilationUnitChange) {
-				result.add(((CompilationUnitChange)child).getCompilationUnit().getCorrespondingResource());
+	private static List<CoordinatedCleanUpPreview> getCoordinatedCleanUpPreviews(IJavaProject project,
+			ICleanUp[] cleanUps) throws CoreException {
+		List<CoordinatedCleanUpPreview> result= new ArrayList<>();
+		Set<String> ids= new HashSet<>();
+		for (ICleanUp cleanUp : cleanUps) {
+			for (CoordinatedCleanUpPreview preview : invokeCoordinatedCleanUpPreviews(cleanUp, project)) {
+				if (!ids.add(preview.id())) {
+					throw invalidCoordinatedPreview(cleanUp,
+							"returned the duplicate candidate id " + preview.id(), null); //$NON-NLS-1$
+				}
+				result.add(preview);
 			}
+		}
+		result.sort((left, right) -> left.id().compareTo(right.id()));
+		return result;
+	}
+
+	private static List<CoordinatedCleanUpPreview> invokeCoordinatedCleanUpPreviews(ICleanUp cleanUp,
+			IJavaProject project) throws CoreException {
+		Method method= findCoordinatedCleanUpPreviewMethod(cleanUp);
+		if (method == null) {
+			return List.of();
+		}
+		try {
+			Object value= method.invoke(cleanUp, project);
+			if (value == null) {
+				return List.of();
+			}
+			if (value instanceof Map<?, ?> map) {
+				CoordinatedCleanUpPreview preview= parseCoordinatedCleanUpPreview(cleanUp, project, map);
+				return preview == null ? List.of() : List.of(preview);
+			}
+			if (value instanceof Collection<?> collection) {
+				List<CoordinatedCleanUpPreview> previews= new ArrayList<>();
+				for (Object element : collection) {
+					if (!(element instanceof Map<?, ?> map)) {
+						throw invalidCoordinatedPreview(cleanUp,
+								"contains an element that is not a Map", null); //$NON-NLS-1$
+					}
+					CoordinatedCleanUpPreview preview= parseCoordinatedCleanUpPreview(cleanUp, project, map);
+					if (preview != null) {
+						previews.add(preview);
+					}
+				}
+				return List.copyOf(previews);
+			}
+			throw invalidCoordinatedPreview(cleanUp,
+					"did not return a Map or a Collection of Maps", null); //$NON-NLS-1$
+		} catch (IllegalAccessException | IllegalArgumentException e) {
+			throw invalidCoordinatedPreview(cleanUp, "could not be invoked", e); //$NON-NLS-1$
+		} catch (InvocationTargetException e) {
+			Throwable cause= e.getCause();
+			if (cause instanceof CoreException coreException) {
+				throw coreException;
+			}
+			if (cause instanceof OperationCanceledException canceledException) {
+				throw canceledException;
+			}
+			throw invalidCoordinatedPreview(cleanUp, "failed while describing coordinated changes", cause); //$NON-NLS-1$
+		}
+	}
+
+	private static CoordinatedCleanUpPreview parseCoordinatedCleanUpPreview(ICleanUp cleanUp,
+			IJavaProject project, Map<?, ?> map) throws CoreException {
+		String id= requiredPreviewString(cleanUp, map, PREVIEW_ID);
+		String name= optionalPreviewString(cleanUp, map, PREVIEW_NAME, id);
+		if (name.isBlank()) {
+			throw invalidCoordinatedPreview(cleanUp,
+					"requires a non-blank String value for " + PREVIEW_NAME, null); //$NON-NLS-1$
+		}
+		String description= optionalPreviewString(cleanUp, map, PREVIEW_DESCRIPTION, ""); //$NON-NLS-1$
+		List<ICompilationUnit> units= previewCompilationUnits(cleanUp, project,
+				map.get(PREVIEW_COMPILATION_UNITS));
+		List<String> details= previewDetails(cleanUp, map.get(PREVIEW_DETAILS));
+		if (units.isEmpty()) {
+			return null;
+		}
+		return new CoordinatedCleanUpPreview(id, name, description, units, details);
+	}
+
+	private static Method findCoordinatedCleanUpPreviewMethod(ICleanUp cleanUp) {
+		try {
+			return cleanUp.getClass().getMethod(COORDINATED_CLEAN_UP_PREVIEW_METHOD, IJavaProject.class);
+		} catch (NoSuchMethodException e) {
+			return null;
+		}
+	}
+
+	private static String requiredPreviewString(ICleanUp cleanUp, Map<?, ?> map, String key)
+			throws CoreException {
+		Object value= map.get(key);
+		if (value instanceof String string && !string.isBlank()) {
+			return string;
+		}
+		throw invalidCoordinatedPreview(cleanUp,
+				"requires a non-blank String value for " + key, null); //$NON-NLS-1$
+	}
+
+	private static String optionalPreviewString(ICleanUp cleanUp, Map<?, ?> map, String key,
+			String defaultValue) throws CoreException {
+		Object value= map.get(key);
+		if (value == null) {
+			return defaultValue;
+		}
+		if (value instanceof String string) {
+			return string;
+		}
+		throw invalidCoordinatedPreview(cleanUp, "requires a String value for " + key, null); //$NON-NLS-1$
+	}
+
+	private static List<ICompilationUnit> previewCompilationUnits(ICleanUp cleanUp, IJavaProject project,
+			Object value) throws CoreException {
+		if (!(value instanceof Collection<?> collection)) {
+			throw invalidCoordinatedPreview(cleanUp,
+					"requires a Collection value for " + PREVIEW_COMPILATION_UNITS, null); //$NON-NLS-1$
+		}
+		Set<ICompilationUnit> result= new LinkedHashSet<>();
+		for (Object element : collection) {
+			if (!(element instanceof ICompilationUnit unit)) {
+				throw invalidCoordinatedPreview(cleanUp,
+						"contains an element that is not an ICompilationUnit", null); //$NON-NLS-1$
+			}
+			ICompilationUnit primary= unit.getPrimary();
+			if (!project.equals(primary.getJavaProject())) {
+				throw invalidCoordinatedPreview(cleanUp,
+						"contains a compilation unit from another Java project", null); //$NON-NLS-1$
+			}
+			if (!primary.exists()) {
+				throw invalidCoordinatedPreview(cleanUp,
+						"contains a compilation unit that does not exist", null); //$NON-NLS-1$
+			}
+			result.add(primary);
+		}
+		return List.copyOf(result);
+	}
+
+	private static List<String> previewDetails(ICleanUp cleanUp, Object value) throws CoreException {
+		if (value == null) {
+			return List.of();
+		}
+		if (!(value instanceof Collection<?> collection)) {
+			throw invalidCoordinatedPreview(cleanUp,
+					"requires a Collection value for " + PREVIEW_DETAILS, null); //$NON-NLS-1$
+		}
+		List<String> result= new ArrayList<>();
+		for (Object element : collection) {
+			if (!(element instanceof String detail) || detail.isBlank()) {
+				throw invalidCoordinatedPreview(cleanUp,
+						"contains a detail that is not a non-blank String", null); //$NON-NLS-1$
+			}
+			result.add(detail);
+		}
+		return List.copyOf(result);
+	}
+
+	private static CoreException invalidCoordinatedPreview(ICleanUp cleanUp, String detail,
+			Throwable cause) {
+		String message= "Invalid coordinated cleanup preview provider " + cleanUp.getClass().getName() //$NON-NLS-1$
+				+ ": " + detail; //$NON-NLS-1$
+		return new CoreException(new Status(IStatus.ERROR, JavaPlugin.getPluginId(),
+				IJavaStatusConstants.INTERNAL_ERROR, message, cause));
+	}
+
+	private static Change[] groupCoordinatedChanges(Change[] changes,
+			List<CoordinatedCleanUpPreview> previews,
+			Map<ICompilationUnit, Set<ICompilationUnit>> moduleChangeSources) {
+		if (changes.length == 0 || previews.isEmpty()) {
+			return changes;
+		}
+
+		Map<ICompilationUnit, List<ModuleChangeDependencies>> moduleDependencies= indexModuleChanges(moduleChangeSources);
+		List<CoordinatedPreviewComponent> components= new ArrayList<>();
+		for (CoordinatedCleanUpPreview preview : previews) {
+			List<CoordinatedPreviewComponent> overlaps= new ArrayList<>();
+			for (CoordinatedPreviewComponent component : components) {
+				if (component.overlaps(preview)) {
+					overlaps.add(component);
+				}
+			}
+			if (overlaps.isEmpty()) {
+				CoordinatedPreviewComponent component= new CoordinatedPreviewComponent();
+				component.add(preview, moduleDependencies);
+				components.add(component);
+			} else {
+				CoordinatedPreviewComponent target= overlaps.get(0);
+				target.add(preview, moduleDependencies);
+				for (int i= 1; i < overlaps.size(); i++) {
+					CoordinatedPreviewComponent other= overlaps.get(i);
+					target.merge(other);
+					components.remove(other);
+				}
+			}
+		}
+
+		Map<CoordinatedPreviewComponent, List<Change>> changesByComponent= new LinkedHashMap<>();
+		Map<Change, CoordinatedPreviewComponent> componentByChange= new LinkedHashMap<>();
+		Map<CoordinatedPreviewComponent, Integer> firstChangeIndex= new LinkedHashMap<>();
+		for (int changeIndex= 0; changeIndex < changes.length; changeIndex++) {
+			Change change= changes[changeIndex];
+			ICompilationUnit unit= getChangedCompilationUnit(change);
+			if (unit == null) {
+				continue;
+			}
+			for (CoordinatedPreviewComponent component : components) {
+				if (component.compilationUnits.contains(unit)) {
+					changesByComponent.computeIfAbsent(component, ignored -> new ArrayList<>()).add(change);
+					componentByChange.put(change, component);
+					firstChangeIndex.putIfAbsent(component, Integer.valueOf(changeIndex));
+					break;
+				}
+			}
+		}
+
+		List<Integer> coordinatedSlots= firstChangeIndex.values().stream().sorted().toList();
+		List<CoordinatedPreviewComponent> orderedComponents= components.stream()
+				.filter(changesByComponent::containsKey)
+				.toList();
+		Map<Integer, Change> coordinatedBySlot= new LinkedHashMap<>();
+		for (int index= 0; index < orderedComponents.size(); index++) {
+			CoordinatedPreviewComponent component= orderedComponents.get(index);
+			coordinatedBySlot.put(coordinatedSlots.get(index),
+					createCoordinatedChange(component, changesByComponent.get(component)));
+		}
+
+		List<Change> result= new ArrayList<>(changes.length);
+		for (int changeIndex= 0; changeIndex < changes.length; changeIndex++) {
+			Change change= changes[changeIndex];
+			CoordinatedPreviewComponent component= componentByChange.get(change);
+			if (component == null) {
+				result.add(change);
+			} else {
+				Change coordinated= coordinatedBySlot.get(Integer.valueOf(changeIndex));
+				if (coordinated != null) {
+					result.add(coordinated);
+				}
+			}
+		}
+		return result.toArray(new Change[result.size()]);
+	}
+
+	private static CoordinatedCleanUpChange createCoordinatedChange(
+			CoordinatedPreviewComponent component, List<Change> changes) {
+		List<String> candidateIds= component.previews.stream()
+				.map(CoordinatedCleanUpPreview::id)
+				.toList();
+		String name;
+		if (component.previews.size() == 1) {
+			name= component.previews.get(0).name();
+		} else {
+			name= "Coordinated cleanup changes: " + component.previews.stream() //$NON-NLS-1$
+					.map(CoordinatedCleanUpPreview::name)
+					.distinct()
+					.reduce((left, right) -> left + ", " + right) //$NON-NLS-1$
+					.orElse("coordinated migration"); //$NON-NLS-1$
+		}
+		String description= component.previews.stream()
+				.map(CoordinatedCleanUpPreview::description)
+				.filter(value -> !value.isBlank())
+				.distinct()
+				.reduce((left, right) -> left + System.lineSeparator() + right)
+				.orElse(""); //$NON-NLS-1$
+		List<String> details= component.previews.stream()
+				.flatMap(preview -> preview.details().stream())
+				.distinct()
+				.toList();
+		List<ICompilationUnit> units= List.copyOf(component.compilationUnits);
+		Map<ICompilationUnit, Integer> unitIndexes= new HashMap<>();
+		for (int i= 0; i < units.size(); i++) {
+			unitIndexes.put(units.get(i), i);
+		}
+		List<Change> orderedChanges= new ArrayList<>(changes);
+		orderedChanges.sort((left, right) -> {
+			int leftIndex= unitIndexes.getOrDefault(getChangedCompilationUnit(left), -1);
+			int rightIndex= unitIndexes.getOrDefault(getChangedCompilationUnit(right), -1);
+			int unitOrder= Integer.compare(leftIndex, rightIndex);
+			if (unitOrder != 0) {
+				return unitOrder;
+			}
+			return left.getName().compareTo(right.getName());
+		});
+		return new CoordinatedCleanUpChange(name, description, candidateIds, details, units,
+				orderedChanges.toArray(new Change[orderedChanges.size()]));
+	}
+
+	private static ICompilationUnit getChangedCompilationUnit(Change change) {
+		if (change instanceof CompilationUnitChange compilationUnitChange) {
+			return compilationUnitChange.getCompilationUnit().getPrimary();
+		}
+		if (change instanceof MultiStateCompilationUnitChange multiState) {
+			return multiState.getCompilationUnit().getPrimary();
+		}
+		ICompilationUnit unit= change.getAdapter(ICompilationUnit.class);
+		return unit == null ? null : unit.getPrimary();
+	}
+
+	private void findFilesToBeModified(Change change, List<IResource> result) throws JavaModelException {
+		if (change instanceof CompositeChange composite) {
+			for (Change child : composite.getChildren()) {
+				findFilesToBeModified(child, result);
+			}
+		} else if (change instanceof CoordinatedCleanUpChange coordinated) {
+			for (Change child : coordinated.getChanges()) {
+				findFilesToBeModified(child, result);
+			}
+		} else if (change instanceof MultiStateCompilationUnitChange multiState) {
+			result.add(multiState.getCompilationUnit().getCorrespondingResource());
+		} else if (change instanceof CompilationUnitChange compilationUnitChange) {
+			result.add(compilationUnitChange.getCompilationUnit().getCorrespondingResource());
 		}
 	}
 
