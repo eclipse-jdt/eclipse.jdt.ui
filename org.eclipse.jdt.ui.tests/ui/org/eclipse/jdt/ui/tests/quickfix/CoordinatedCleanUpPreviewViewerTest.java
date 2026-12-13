@@ -235,7 +235,7 @@ public class CoordinatedCleanUpPreviewViewerTest {
 			public ICleanUpFix createFix(CleanUpContext context) throws CoreException {
 				ICompilationUnit unit= context.getCompilationUnit();
 				String source= unit.getSource();
-				return monitor -> replace(unit, source, before, after);
+				return _ -> replace(unit, source, before, after);
 			}
 		};
 	}

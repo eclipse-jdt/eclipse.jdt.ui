@@ -318,6 +318,18 @@ public class MultiFileCleanUpScopeExpansionTest extends QuickFixTest {
 		return refactoring;
 	}
 
+	private static void assertScopeContext(IJavaProject project, Collection<ICompilationUnit> currentScope,
+			IProgressMonitor monitor) {
+		assertNotNull(monitor);
+		assertFalse(monitor.isCanceled());
+		assertFalse(currentScope.isEmpty());
+		assertEquals(currentScope.size(), Set.copyOf(currentScope).size());
+		for (ICompilationUnit unit : currentScope) {
+			assertTrue(unit.exists());
+			assertEquals(project, unit.getJavaProject());
+		}
+	}
+
 	private static IJavaProject javaProjectProxy(String name) {
 		return (IJavaProject) Proxy.newProxyInstance(MultiFileCleanUpScopeExpansionTest.class.getClassLoader(),
 				new Class<?>[] { IJavaProject.class }, (proxy, method, arguments) -> switch (method.getName()) {
@@ -356,7 +368,7 @@ public class MultiFileCleanUpScopeExpansionTest extends QuickFixTest {
 
 		@Override
 		public ICleanUpFix createFix(CleanUpContext context) {
-			return progressMonitor -> {
+			return _ -> {
 				CompilationUnitChange change= new CompilationUnitChange("Scope expansion test", //$NON-NLS-1$
 						context.getCompilationUnit());
 				MultiTextEdit root= new MultiTextEdit();
@@ -376,6 +388,7 @@ public class MultiFileCleanUpScopeExpansionTest extends QuickFixTest {
 
 		public Collection<ICompilationUnit> expandCleanUpScope(IJavaProject project,
 				Collection<ICompilationUnit> currentScope, IProgressMonitor monitor) {
+			assertScopeContext(project, currentScope, monitor);
 			return List.of(relatedUnit);
 		}
 	}
@@ -389,6 +402,7 @@ public class MultiFileCleanUpScopeExpansionTest extends QuickFixTest {
 
 		public Collection<ICompilationUnit> expandCleanUpScope(IJavaProject project,
 				Collection<ICompilationUnit> currentScope, IProgressMonitor monitor) {
+			assertScopeContext(project, currentScope, monitor);
 			return List.of(relatedUnit);
 		}
 
@@ -410,6 +424,7 @@ public class MultiFileCleanUpScopeExpansionTest extends QuickFixTest {
 
 		public Collection<ICompilationUnit> expandCleanUpScope(IJavaProject project,
 				Collection<ICompilationUnit> currentScope, IProgressMonitor monitor) {
+			assertScopeContext(project, currentScope, monitor);
 			expansionInvocations++;
 			if (!currentScope.contains(second)) {
 				return List.of(second, second);
@@ -424,6 +439,7 @@ public class MultiFileCleanUpScopeExpansionTest extends QuickFixTest {
 	public static final class InvalidScopeCleanUp extends AbstractCleanUp {
 		public Collection<?> expandCleanUpScope(IJavaProject project,
 				Collection<ICompilationUnit> currentScope, IProgressMonitor monitor) {
+			assertScopeContext(project, currentScope, monitor);
 			return List.of("not a compilation unit"); //$NON-NLS-1$
 		}
 
@@ -442,6 +458,7 @@ public class MultiFileCleanUpScopeExpansionTest extends QuickFixTest {
 
 		public Collection<ICompilationUnit> expandCleanUpScope(IJavaProject project,
 				Collection<ICompilationUnit> currentScope, IProgressMonitor monitor) throws CoreException {
+			assertScopeContext(project, currentScope, monitor);
 			if (cancel) {
 				throw new OperationCanceledException();
 			}
@@ -457,6 +474,7 @@ public class MultiFileCleanUpScopeExpansionTest extends QuickFixTest {
 	public static final class NullScopeCleanUp extends RecordingCleanUp {
 		public Collection<ICompilationUnit> expandCleanUpScope(IJavaProject project,
 				Collection<ICompilationUnit> currentScope, IProgressMonitor monitor) {
+			assertScopeContext(project, currentScope, monitor);
 			return null;
 		}
 	}
@@ -464,6 +482,7 @@ public class MultiFileCleanUpScopeExpansionTest extends QuickFixTest {
 	public static final class EmptyScopeCleanUp extends RecordingCleanUp {
 		public Collection<ICompilationUnit> expandCleanUpScope(IJavaProject project,
 				Collection<ICompilationUnit> currentScope, IProgressMonitor monitor) {
+			assertScopeContext(project, currentScope, monitor);
 			return List.of();
 		}
 	}
@@ -471,6 +490,7 @@ public class MultiFileCleanUpScopeExpansionTest extends QuickFixTest {
 	public static final class DisabledScopeCleanUp extends AbstractCleanUp {
 		public Collection<ICompilationUnit> expandCleanUpScope(IJavaProject project,
 				Collection<ICompilationUnit> currentScope, IProgressMonitor monitor) {
+			assertScopeContext(project, currentScope, monitor);
 			return List.of();
 		}
 

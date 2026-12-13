@@ -350,7 +350,7 @@ public class CoordinatedCleanUpPreviewTest extends QuickFixTest {
 				"Type comment", typeCategories, //$NON-NLS-1$
 				"Trailing comment", trailingCategories); //$NON-NLS-1$
 		CategorizedInsertCleanUp leading= new CategorizedInsertCleanUp("Leading comment", //$NON-NLS-1$
-				"// leading\n", source -> 0, leadingCategories); //$NON-NLS-1$
+				"// leading\n", _ -> 0, leadingCategories); //$NON-NLS-1$
 		CategorizedInsertCleanUp type= new CategorizedInsertCleanUp("Type comment", //$NON-NLS-1$
 				"// type\n", source -> source.indexOf("public class "), typeCategories); //$NON-NLS-1$ //$NON-NLS-2$
 		CategorizedInsertCleanUp trailing= new CategorizedInsertCleanUp("Trailing comment", //$NON-NLS-1$
@@ -435,6 +435,22 @@ public class CoordinatedCleanUpPreviewTest extends QuickFixTest {
 		return refactoring;
 	}
 
+	private static void assertScopeContext(IJavaProject project, Collection<ICompilationUnit> currentScope,
+			IProgressMonitor monitor) {
+		assertNotNull(monitor);
+		assertFalse(monitor.isCanceled());
+		assertFalse(currentScope.isEmpty());
+		assertEquals(currentScope.size(), Set.copyOf(currentScope).size());
+		assertProjectUnits(project, currentScope);
+	}
+
+	private static void assertProjectUnits(IJavaProject project, Collection<ICompilationUnit> units) {
+		for (ICompilationUnit unit : units) {
+			assertTrue(unit.exists());
+			assertEquals(project, unit.getJavaProject());
+		}
+	}
+
 	private static CoordinatedCleanUpChange findCoordinated(CompositeChange root) {
 		for (Change child : root.getChildren()) {
 			if (child instanceof CoordinatedCleanUpChange coordinated) {
@@ -475,10 +491,12 @@ public class CoordinatedCleanUpPreviewTest extends QuickFixTest {
 
 		public Collection<ICompilationUnit> expandCleanUpScope(IJavaProject project,
 				Collection<ICompilationUnit> currentScope, IProgressMonitor monitor) {
+			assertScopeContext(project, currentScope, monitor);
 			return affectedUnits;
 		}
 
 		public Map<String, ?> getCoordinatedCleanUpPreview(IJavaProject project) {
+			assertProjectUnits(project, affectedUnits);
 			return Map.of(
 					"id", id, //$NON-NLS-1$
 					"name", name, //$NON-NLS-1$
@@ -494,7 +512,7 @@ public class CoordinatedCleanUpPreviewTest extends QuickFixTest {
 				return null;
 			}
 			int offset= append ? unit.getSource().length() : 0;
-			return progressMonitor -> {
+			return _ -> {
 				CompilationUnitChange change= new CompilationUnitChange(name, unit);
 				MultiTextEdit root= new MultiTextEdit();
 				InsertEdit edit= new InsertEdit(offset, insertedText);
@@ -521,6 +539,7 @@ public class CoordinatedCleanUpPreviewTest extends QuickFixTest {
 		}
 
 		public List<Map<String, ?>> getCoordinatedCleanUpPreview(IJavaProject project) {
+			assertProjectUnits(project, moduleSources.keySet());
 			return previews;
 		}
 
@@ -558,6 +577,7 @@ public class CoordinatedCleanUpPreviewTest extends QuickFixTest {
 		}
 
 		public Map<String, ?> getCoordinatedCleanUpPreview(IJavaProject project) {
+			assertEquals(project, unit.getJavaProject());
 			return metadata;
 		}
 
@@ -579,10 +599,12 @@ public class CoordinatedCleanUpPreviewTest extends QuickFixTest {
 
 		public Collection<ICompilationUnit> expandCleanUpScope(IJavaProject project,
 				Collection<ICompilationUnit> currentScope, IProgressMonitor monitor) {
+			assertScopeContext(project, currentScope, monitor);
 			return candidates.stream().map(Candidate::unit).toList();
 		}
 
 		public Collection<Map<String, ?>> getCoordinatedCleanUpPreview(IJavaProject project) {
+			assertProjectUnits(project, candidates.stream().map(Candidate::unit).toList());
 			return candidates.stream().<Map<String, ?>>map(candidate -> Map.<String, Object>of(
 					"id", candidate.id(), //$NON-NLS-1$
 					"name", candidate.name(), //$NON-NLS-1$
@@ -599,7 +621,7 @@ public class CoordinatedCleanUpPreviewTest extends QuickFixTest {
 			if (candidate == null) {
 				return null;
 			}
-			return progressMonitor -> {
+			return _ -> {
 				CompilationUnitChange change= new CompilationUnitChange(candidate.name(), unit);
 				MultiTextEdit root= new MultiTextEdit();
 				root.addChild(new InsertEdit(0, candidate.text()));
@@ -642,7 +664,7 @@ public class CoordinatedCleanUpPreviewTest extends QuickFixTest {
 			fixInvocations++;
 			ICompilationUnit unit= context.getCompilationUnit();
 			int insertionOffset= offset.applyAsInt(unit.getSource());
-			return progressMonitor -> {
+			return _ -> {
 				CompilationUnitChange change= new CompilationUnitChange(label, unit);
 				InsertEdit edit= new InsertEdit(insertionOffset, insertedText);
 				MultiTextEdit root= new MultiTextEdit();
@@ -663,10 +685,12 @@ public class CoordinatedCleanUpPreviewTest extends QuickFixTest {
 
 		public Collection<ICompilationUnit> expandCleanUpScope(IJavaProject project,
 				Collection<ICompilationUnit> currentScope, IProgressMonitor monitor) {
+			assertScopeContext(project, currentScope, monitor);
 			return affectedUnits;
 		}
 
 		public Map<String, ?> getCoordinatedCleanUpPreview(IJavaProject project) {
+			assertProjectUnits(project, affectedUnits);
 			return Map.of(
 					"id", "categorized-candidate", //$NON-NLS-1$ //$NON-NLS-2$
 					"name", "Categorized migration", //$NON-NLS-1$ //$NON-NLS-2$
@@ -693,7 +717,7 @@ public class CoordinatedCleanUpPreviewTest extends QuickFixTest {
 			if (!affectedUnit.equals(unit)) {
 				return null;
 			}
-			return progressMonitor -> {
+			return _ -> {
 				CompilationUnitChange change= new CompilationUnitChange("Independent local cleanup", unit); //$NON-NLS-1$
 				MultiTextEdit root= new MultiTextEdit();
 				root.addChild(new InsertEdit(0, "// independent\n")); //$NON-NLS-1$

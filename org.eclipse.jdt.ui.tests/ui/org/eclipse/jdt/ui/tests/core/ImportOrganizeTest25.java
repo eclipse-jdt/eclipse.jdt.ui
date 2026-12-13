@@ -848,6 +848,9 @@ public class ImportOrganizeTest25 extends CoreTests {
 		}
 
 		public List<Map<String, ?>> getCoordinatedCleanUpPreview(IJavaProject project) {
+			for (ICompilationUnit unit : candidates) {
+				assertEquals(project, unit.getJavaProject());
+			}
 			return candidates.stream().<Map<String, ?>>map(unit -> Map.of(
 					"id", unit.getElementName(), "compilationUnits", List.of(unit))).toList();
 		}

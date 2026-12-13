@@ -98,7 +98,7 @@ public class CleanUpCategoryPreservationTest extends QuickFixTest {
 				"Type comment", typeCategories, //$NON-NLS-1$
 				"Trailing comment", trailingCategories); //$NON-NLS-1$
 		CategorizedInsertCleanUp leading= new CategorizedInsertCleanUp("Leading comment", //$NON-NLS-1$
-				"// leading\n", source -> 0, leadingCategories); //$NON-NLS-1$
+				"// leading\n", _ -> 0, leadingCategories); //$NON-NLS-1$
 		CategorizedInsertCleanUp type= new CategorizedInsertCleanUp("Type comment", //$NON-NLS-1$
 				"// type\n", source -> source.indexOf("public class "), typeCategories); //$NON-NLS-1$ //$NON-NLS-2$
 		CategorizedInsertCleanUp trailing= new CategorizedInsertCleanUp("Trailing comment", //$NON-NLS-1$
@@ -185,7 +185,7 @@ public class CleanUpCategoryPreservationTest extends QuickFixTest {
 			fixInvocations++;
 			ICompilationUnit unit= context.getCompilationUnit();
 			int insertionOffset= offset.applyAsInt(unit.getSource());
-			return progressMonitor -> {
+			return _ -> {
 				CompilationUnitChange change= new CompilationUnitChange(label, unit);
 				InsertEdit edit= new InsertEdit(insertionOffset, insertedText);
 				MultiTextEdit root= new MultiTextEdit();

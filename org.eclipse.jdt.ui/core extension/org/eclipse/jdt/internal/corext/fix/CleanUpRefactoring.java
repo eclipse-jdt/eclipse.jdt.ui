@@ -869,10 +869,10 @@ public class CleanUpRefactoring extends Refactoring implements IScheduledRefacto
 		int order= 0;
 		for (Entry<ICompilationUnit, Set<ICompilationUnit>> entry : moduleChangeSources.entrySet()) {
 			ModuleChangeDependencies dependencies= new ModuleChangeDependencies(entry.getKey(), entry.getValue(), order++);
-			result.computeIfAbsent(entry.getKey(), ignored -> new ArrayList<>()).add(dependencies);
+			result.computeIfAbsent(entry.getKey(), _ -> new ArrayList<>()).add(dependencies);
 			for (ICompilationUnit unit : entry.getValue()) {
 				if (!unit.equals(entry.getKey())) {
-					result.computeIfAbsent(unit, ignored -> new ArrayList<>()).add(dependencies);
+					result.computeIfAbsent(unit, _ -> new ArrayList<>()).add(dependencies);
 				}
 			}
 		}
@@ -1176,7 +1176,7 @@ public class CleanUpRefactoring extends Refactoring implements IScheduledRefacto
 			}
 			for (CoordinatedPreviewComponent component : components) {
 				if (component.compilationUnits.contains(unit)) {
-					changesByComponent.computeIfAbsent(component, ignored -> new ArrayList<>()).add(change);
+					changesByComponent.computeIfAbsent(component, _ -> new ArrayList<>()).add(change);
 					componentByChange.put(change, component);
 					firstChangeIndex.putIfAbsent(component, Integer.valueOf(changeIndex));
 					break;

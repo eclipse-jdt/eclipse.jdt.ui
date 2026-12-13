@@ -22,6 +22,7 @@ import org.junit.platform.suite.api.Suite;
 	CoordinatedCleanUpChangeTest.class,
 	CoordinatedCleanUpPreviewViewerTest.class,
 	CoordinatedCleanUpPreviewTest.class,
+	StaticInnerClassMultifileCleanUpTest.class,
 	CleanUpStressTest.class,
 	CleanUpTest.class,
 	CleanUpCategoryPreservationTest.class,
