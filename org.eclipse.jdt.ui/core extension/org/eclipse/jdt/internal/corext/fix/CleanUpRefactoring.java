@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Hashtable;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -101,6 +102,58 @@ import org.eclipse.jdt.internal.ui.util.Progress;
 public class CleanUpRefactoring extends Refactoring implements IScheduledRefactoring {
 
 	private static final String EXPAND_CLEAN_UP_SCOPE_METHOD= "expandCleanUpScope"; //$NON-NLS-1$
+
+	private static final class CleanUpRefactoringChange extends DynamicValidationStateChange {
+		private record ExecutionChange(CoordinatedCleanUpChange preview, boolean enabled) {
+		}
+
+		CleanUpRefactoringChange(String name) {
+			super(name);
+		}
+
+		@Override
+		public Change perform(IProgressMonitor pm) throws CoreException {
+			Change[] executionChanges= getChildren();
+			Map<Change, ExecutionChange> previews= new IdentityHashMap<>();
+			// Validate every candidate before changing the tree or any activation state.
+			for (int i= 0; i < executionChanges.length; i++) {
+				if (executionChanges[i] instanceof CoordinatedCleanUpChange coordinated && coordinated.isEnabled()) {
+					CompositeChange delegate= coordinated.getExecutionChange();
+					previews.put(delegate, new ExecutionChange(coordinated, delegate.isEnabled()));
+					executionChanges[i]= delegate;
+				}
+			}
+			if (previews.isEmpty()) {
+				return super.perform(pm);
+			}
+			try {
+				// LTK must see the real composites while executing to retain partial Undo.
+				for (Change delegate : previews.keySet()) {
+					delegate.setEnabledShallow(true);
+				}
+				replaceChildren(executionChanges);
+				return super.perform(pm);
+			} finally {
+				Change[] remaining= getChildren();
+				for (int i= 0; i < remaining.length; i++) {
+					ExecutionChange preview= previews.get(remaining[i]);
+					if (preview != null) {
+						remaining[i].setEnabledShallow(preview.enabled());
+						remaining[i]= preview.preview();
+					}
+				}
+				// Cancellation may return to the preview; completed children stay disposed.
+				replaceChildren(remaining);
+			}
+		}
+
+		private void replaceChildren(Change[] replacements) {
+			for (Change child : getChildren()) {
+				remove(child);
+			}
+			addAll(replacements);
+		}
+	}
 
 	public static class CleanUpTarget {
 
@@ -656,7 +709,7 @@ public class CleanUpRefactoring extends Refactoring implements IScheduledRefacto
 		boolean expandsScope= supportsScopeExpansion(cleanUps);
 		pm.beginTask("", expandsScope ? IProgressMonitor.UNKNOWN : cuCount * 2 * fCleanUps.size() + 4 * cleanUps.length); //$NON-NLS-1$
 		try {
-			DynamicValidationStateChange change= new DynamicValidationStateChange(getName());
+			DynamicValidationStateChange change= new CleanUpRefactoringChange(getName());
 			change.setSchedulingRule(getSchedulingRule());
 			for (Entry<IJavaProject, List<CleanUpTarget>> entry : fProjects.entrySet()) {
 				IJavaProject project= entry.getKey();
