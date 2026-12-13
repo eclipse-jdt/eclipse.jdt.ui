@@ -39,6 +39,7 @@ import org.junit.platform.suite.api.Suite;
 	CleanUpAnnotationTest.class,
 	SaveParticipantTest.class,
 	CleanUpActionTest.class,
+	MultiFileCleanUpScopeExpansionTest.class,
 	NullAnnotationsCleanUpTest1d8.class
 })
 public class CleanUpTestCaseSuite {
