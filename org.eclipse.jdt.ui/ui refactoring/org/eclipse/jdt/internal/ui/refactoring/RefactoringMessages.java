@@ -1053,6 +1053,19 @@ public final class RefactoringMessages extends NLS {
 	public static String ConvertToRecordAction_Convert_Class;
 
 
+	public static String CoordinatedCleanUpPreviewViewer_affectedFiles;
+	public static String CoordinatedCleanUpPreviewViewer_affectedSourceFiles;
+	public static String CoordinatedCleanUpPreviewViewer_atomicSelection;
+	public static String CoordinatedCleanUpPreviewViewer_error;
+	public static String CoordinatedCleanUpPreviewViewer_noCandidate;
+	public static String CoordinatedCleanUpPreviewViewer_noTextDiff;
+	public static String CoordinatedCleanUpPreviewViewer_originalSource;
+	public static String CoordinatedCleanUpPreviewViewer_refactoredSource;
+	public static String CoordinatedCleanUpPreviewViewer_safetyEvidence;
+	public static String CoordinatedCleanUpPreviewViewer_selectCandidate;
+	public static String CoordinatedCleanUpPreviewViewer_source;
+	public static String CoordinatedCleanUpPreviewViewer_title;
+
 	static {
 		reloadMessages();
 	}
