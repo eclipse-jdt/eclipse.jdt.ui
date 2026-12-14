@@ -387,7 +387,7 @@ public abstract class ModifierCorrectionSubProcessorCore<T> {
 					label= Messages.format(CorrectionMessages.ModifierCorrectionSubProcessor_changevisibility_description, new String[] { name, getVisibilityString(visibility) });
 					break;
 				case TO_NON_FINAL:
-					if (typeBinding != null && typeBinding.isInterface())
+					if (typeBinding != null && (typeBinding.isInterface() || typeBinding.isRecord()))
 						return;
 					label= Messages.format(CorrectionMessages.ModifierCorrectionSubProcessor_changemodifiertononfinal_description, name);
 					excludedModifiers= Modifier.FINAL;
