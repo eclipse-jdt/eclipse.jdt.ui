@@ -29,7 +29,11 @@ final class JavaCodeMiningMessages extends NLS {
 
 	public static String JavaReferenceCodeMining_label;
 
+	public static String JavaReferenceCodeMining_placeholder;
+
 	public static String JavaImplementationCodeMining_label;
+
+	public static String JavaImplementationCodeMining_placeholder;
 
 	static {
 		NLS.initializeMessages(BUNDLE_NAME, JavaCodeMiningMessages.class);
