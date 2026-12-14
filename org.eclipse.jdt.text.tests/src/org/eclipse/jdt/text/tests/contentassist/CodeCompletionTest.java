@@ -46,9 +46,12 @@ import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.NullProgressMonitor;
 
 import org.eclipse.jface.preference.IPreferenceStore;
+import org.eclipse.jface.resource.JFaceResources;
+import org.eclipse.jface.viewers.StyledString;
 
 import org.eclipse.jface.text.Document;
 import org.eclipse.jface.text.IDocument;
+import org.eclipse.jface.text.contentassist.BoldStylerProvider;
 import org.eclipse.jface.text.contentassist.ContentAssistant;
 import org.eclipse.jface.text.contentassist.ICompletionProposal;
 import org.eclipse.jface.text.source.ISourceViewer;
@@ -75,6 +78,10 @@ import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.JavaModelException;
 import org.eclipse.jdt.core.formatter.DefaultCodeFormatterConstants;
 import org.eclipse.jdt.core.manipulation.SharedASTProviderCore;
+import org.eclipse.jdt.core.search.IJavaSearchConstants;
+import org.eclipse.jdt.core.search.SearchEngine;
+import org.eclipse.jdt.core.search.SearchPattern;
+import org.eclipse.jdt.core.search.TypeNameRequestor;
 
 import org.eclipse.jdt.internal.core.manipulation.CodeTemplateContextType;
 import org.eclipse.jdt.internal.core.manipulation.StubUtility;
@@ -97,6 +104,7 @@ import org.eclipse.jdt.internal.ui.text.java.JavaCompletionProcessor;
 import org.eclipse.jdt.internal.ui.text.java.JavaCompletionProposalComputer;
 import org.eclipse.jdt.internal.ui.text.java.JavaNoTypeCompletionProposalComputer;
 import org.eclipse.jdt.internal.ui.text.java.JavaTypeCompletionProposalComputer;
+import org.eclipse.jdt.internal.ui.text.javadoc.JavadocInlineTagCompletionProposal;
 
 //predictable order for https://bugs.eclipse.org/bugs/show_bug.cgi?id=423416
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
@@ -2768,6 +2776,45 @@ public class CodeCompletionTest extends AbstractCompletionTest {
 	}
 
 	@Test
+	public void testGetStyledDisplayString() throws Exception {
+		IPackageFragmentRoot sourceFolder= JavaProjectHelper.addSourceContainer(fJProject1, "src");
+		IPackageFragment pack1= sourceFolder.createPackageFragment("test", false, null);
+		String content=
+			"""
+			package test;
+			public class JavaDoc {
+				/**
+				 * Refactors {@code catch} clauses with the same body to use Java 7's multi-catch.
+				 * <p>
+				 * Possible values: {TRUE, FALSE}
+				 * {@link @
+				 * @since 4.19
+				 */
+				Bar foo() {
+					return null;
+				}
+			}
+			""";
+		ICompilationUnit cu= pack1.createCompilationUnit("Javadoc.java", content, true, new NullProgressMonitor());
+		BoldStylerProvider boldStylerProvider= new BoldStylerProvider(JFaceResources.getDefaultFont());
+		try {
+			String textEntered= "{@link @";
+			int textStart= content.indexOf(textEntered);
+			int offset= textStart + textEntered.length();
+			CompletionProposal core= CompletionProposal.create(CompletionProposal.JAVADOC_INLINE_TAG, offset);
+			core.setCompletion("{@code}".toCharArray()); // becomes the display string
+			core.setReplaceRange(textStart, offset); // start of "{@co" .. cursor
+			core.setRelevance(1);
+			JavadocInlineTagCompletionProposal proposal= new JavadocInlineTagCompletionProposal(core, createContext(offset, cu));
+			StyledString styledString= proposal.getStyledDisplayString(new Document(content), offset, boldStylerProvider);
+			assertEquals("{@code}", styledString.getString());
+			assertEquals(0, styledString.getStyleRanges().length);
+		} finally {
+			boldStylerProvider.dispose();
+		}
+	}
+
+	@Test
 	public void testCastExpressionUnaryExpression() throws CoreException {
 		// copy-adjusted from JDT/Core's FieldAccessCompletionTest.testCastExpressionUnaryExpression() to validate replacement
 		IPackageFragmentRoot sourceFolder= JavaProjectHelper.addSourceContainer(fJProject1, "src");
@@ -3270,6 +3317,57 @@ public class CodeCompletionTest extends AbstractCompletionTest {
 
 			public class A {
 			    public foo(@Deprecated //here){}
+			}
+			""";
+		assertEquals(expected, doc.get());
+	}
+
+	private static void waitUntilIndexed(IJavaProject project) throws JavaModelException {
+		new SearchEngine().searchAllTypeNames(null, SearchPattern.R_EXACT_MATCH, new char[0], SearchPattern.R_PREFIX_MATCH, IJavaSearchConstants.TYPE,
+				SearchEngine.createJavaSearchScope(new IJavaElement[] { project }), new TypeNameRequestor() { },
+				IJavaSearchConstants.WAIT_UNTIL_READY_TO_SEARCH, null);
+	}
+
+	@Test
+	public void testTypeCompletionInDefaultPackageAddsNoImport() throws Exception {
+		IPackageFragmentRoot sourceFolder= JavaProjectHelper.addSourceContainer(fJProject1, "src");
+		IPackageFragment defaultPack= sourceFolder.createPackageFragment("", false, null);
+		String interfaceCode = """
+			public interface TopLevelInterface {
+			    interface ChildInterface {
+			    }
+			}
+			""";
+		defaultPack.createCompilationUnit("TopLevelInterface.java", interfaceCode, false, null);
+		String contents= """
+			public class A implements Child//here
+			{
+			}
+			""";
+		ICompilationUnit cu= defaultPack.createCompilationUnit("A.java", contents, false, null);
+		int offset= contents.indexOf("//here");
+
+		// the member type is only found by completion once the new files are indexed
+		waitUntilIndexed(fJProject1);
+
+		JavaCompletionProposalComputer computer= new JavaTypeCompletionProposalComputer();
+		List<ICompletionProposal> proposals= computer.computeCompletionProposals(createContext(offset, cu), null);
+
+		ICompletionProposal childProposal= null;
+		for (ICompletionProposal p : proposals) {
+			if (p.getDisplayString().startsWith("ChildInterface")) {
+				childProposal= p;
+				break;
+			}
+		}
+		assertNotNull("no proposal for ChildInterface", childProposal);
+
+		IDocument doc= new Document(contents);
+		childProposal.apply(doc);
+
+		String expected= """
+			public class A implements TopLevelInterface.ChildInterface//here
+			{
 			}
 			""";
 		assertEquals(expected, doc.get());
