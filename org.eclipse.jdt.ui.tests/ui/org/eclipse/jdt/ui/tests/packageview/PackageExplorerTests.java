@@ -29,6 +29,7 @@ import org.junit.platform.suite.api.Suite;
 	JavaNavigatorSorterTest.class,
 	StartupContentProviderTests.class,
 	BreadcrumbStartupTests.class,
+	ViewStartupTests.class,
 	PackageExplorerShowInTests.class,
 	WorkingSetDropAdapterTest.class,
 	HierarchicalContentProviderTests.class,
