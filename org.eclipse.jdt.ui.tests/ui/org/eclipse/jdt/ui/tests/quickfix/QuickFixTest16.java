@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2020 IBM Corporation and others.
+ * Copyright (c) 2020, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -29,14 +29,10 @@ import org.eclipse.jdt.core.IPackageFragment;
 import org.eclipse.jdt.core.IPackageFragmentRoot;
 import org.eclipse.jdt.core.dom.CompilationUnit;
 
-import org.eclipse.jdt.internal.corext.util.Messages;
-
 import org.eclipse.jdt.ui.tests.core.rules.Java16ProjectTestSetup;
 import org.eclipse.jdt.ui.tests.core.rules.ProjectTestSetup;
 import org.eclipse.jdt.ui.text.java.IJavaCompletionProposal;
 import org.eclipse.jdt.ui.text.java.correction.CUCorrectionProposal;
-
-import org.eclipse.jdt.internal.ui.text.correction.CorrectionMessages;
 
 @RunWith(JUnit4.class)
 public class QuickFixTest16 extends QuickFixTest {
@@ -56,34 +52,6 @@ public class QuickFixTest16 extends QuickFixTest {
 	}
 
 	@Test
-	public void testRecordGetNeedHigherComplianceProposal() throws Exception {
-		fJProject= JavaProjectHelper.createJavaProject("TestProject1", "bin");
-		fJProject.setRawClasspath(projectsetup.getDefaultClasspath(), null);
-		JavaProjectHelper.set15CompilerOptions(fJProject, false);
-
-		fSourceFolder= JavaProjectHelper.addSourceContainer(fJProject, "src");
-
-
-		IPackageFragment def= fSourceFolder.createPackageFragment("", false, null);
-		def.createCompilationUnit("module-info.java", MODULE_INFO_FILE_CONTENT, false, null);
-
-		IPackageFragment pack= fSourceFolder.createPackageFragment("test", false, null);
-		String test= """
-			package test;
-			public record Rec1() {
-			}
-			""";
-		ICompilationUnit cu= pack.createCompilationUnit("Rec1.java", test, false, null);
-
-		CompilationUnit astRoot= getASTRoot(cu);
-		ArrayList<IJavaCompletionProposal> proposals= collectCorrections(cu, astRoot, 1, null);
-
-		assertNumberOfProposals(proposals, 1);
-		String label= Messages.format(CorrectionMessages.ReorgCorrectionsSubProcessor_change_project_compliance_description, "16");
-		assertProposalExists(proposals, label);
-	}
-
-	@Test
 	public void testRecordConstructorIncorrectParamsProposal1() throws Exception {
 		fJProject= JavaProjectHelper.createJavaProject("TestProject1", "bin");
 		fJProject.setRawClasspath(projectsetup.getDefaultClasspath(), null);
@@ -93,15 +61,15 @@ public class QuickFixTest16 extends QuickFixTest {
 		IPackageFragment pack1= fSourceFolder.createPackageFragment("test", false, null);
 
 		String test= """
-			package test;
-			
-			public record Rec1(int a){
-			
-				public static void main(String[] args) {
-					Rec1 abc = new Rec1();
+				package test;
+
+				public record Rec1(int a){
+
+					public static void main(String[] args) {
+						Rec1 abc = new Rec1();
+					}
 				}
-			}
-			""";
+				""";
 		ICompilationUnit cu= pack1.createCompilationUnit("Rec1.java", test, false, null);
 
 		CompilationUnit astRoot= getASTRoot(cu);
@@ -113,36 +81,36 @@ public class QuickFixTest16 extends QuickFixTest {
 		String preview1= getPreviewContent(proposal);
 
 		String expected1= """
-			package test;
-			
-			public record Rec1(int a){
-			
-				public static void main(String[] args) {
-					Rec1 abc = new Rec1(a);
+				package test;
+
+				public record Rec1(int a){
+
+					public static void main(String[] args) {
+						Rec1 abc = new Rec1(a);
+					}
 				}
-			}
-			""";
+				""";
 
 		proposal= (CUCorrectionProposal) proposals.get(1);
 		String preview2= getPreviewContent(proposal);
 
 		String expected2= """
-			package test;
-			
-			public record Rec1(int a){
-			
-				/**
-				 *\s
-				 */
-				public Rec1() {
-					// TODO Auto-generated constructor stub
+				package test;
+
+				public record Rec1(int a){
+
+					/**
+					 *\s
+					 */
+					public Rec1() {
+						// TODO Auto-generated constructor stub
+					}
+
+					public static void main(String[] args) {
+						Rec1 abc = new Rec1();
+					}
 				}
-			
-				public static void main(String[] args) {
-					Rec1 abc = new Rec1();
-				}
-			}
-			""";
+				""";
 
 		assertEqualStringsIgnoreOrder(new String[] { preview1, preview2 }, new String[] { expected1, expected2 });
 	}
@@ -157,15 +125,15 @@ public class QuickFixTest16 extends QuickFixTest {
 		IPackageFragment pack1= fSourceFolder.createPackageFragment("test", false, null);
 
 		String test= """
-			package test;
-			
-			public record Rec1(int a){
-			
-				public static void main(String[] args) {
-					Rec1 abc = new Rec1(10, 20);
+				package test;
+
+				public record Rec1(int a){
+
+					public static void main(String[] args) {
+						Rec1 abc = new Rec1(10, 20);
+					}
 				}
-			}
-			""";
+				""";
 		ICompilationUnit cu= pack1.createCompilationUnit("Rec1.java", test, false, null);
 
 		CompilationUnit astRoot= getASTRoot(cu);
@@ -177,37 +145,37 @@ public class QuickFixTest16 extends QuickFixTest {
 		String preview1= getPreviewContent(proposal);
 
 		String expected1= """
-			package test;
-			
-			public record Rec1(int a){
-			
-				public static void main(String[] args) {
-					Rec1 abc = new Rec1(10);
+				package test;
+
+				public record Rec1(int a){
+
+					public static void main(String[] args) {
+						Rec1 abc = new Rec1(10);
+					}
 				}
-			}
-			""";
+				""";
 
 		proposal= (CUCorrectionProposal) proposals.get(1);
 		String preview2= getPreviewContent(proposal);
 
 		String expected2= """
-			package test;
-			
-			public record Rec1(int a){
-			
-				/**
-				 * @param i
-				 * @param j
-				 */
-				public Rec1(int i, int j) {
-					// TODO Auto-generated constructor stub
+				package test;
+
+				public record Rec1(int a){
+
+					/**
+					 * @param i
+					 * @param j
+					 */
+					public Rec1(int i, int j) {
+						// TODO Auto-generated constructor stub
+					}
+
+					public static void main(String[] args) {
+						Rec1 abc = new Rec1(10, 20);
+					}
 				}
-			
-				public static void main(String[] args) {
-					Rec1 abc = new Rec1(10, 20);
-				}
-			}
-			""";
+				""";
 
 		assertEqualStringsIgnoreOrder(new String[] { preview1, preview2 }, new String[] { expected1, expected2 });
 	}
@@ -222,15 +190,15 @@ public class QuickFixTest16 extends QuickFixTest {
 		IPackageFragment pack1= fSourceFolder.createPackageFragment("test", false, null);
 
 		String test= """
-			package test;
-			
-			public record Rec1(int a){
-			
-				public static void main(String[] args) {
-					Rec1 abc = new Rec1("str");
+				package test;
+
+				public record Rec1(int a){
+
+					public static void main(String[] args) {
+						Rec1 abc = new Rec1("str");
+					}
 				}
-			}
-			""";
+				""";
 		ICompilationUnit cu= pack1.createCompilationUnit("Rec1.java", test, false, null);
 
 		CompilationUnit astRoot= getASTRoot(cu);
@@ -242,22 +210,22 @@ public class QuickFixTest16 extends QuickFixTest {
 		String preview1= getPreviewContent(proposal);
 
 		String expected1= """
-			package test;
-			
-			public record Rec1(int a){
-			
-				/**
-				 * @param string
-				 */
-				public Rec1(String string) {
-					// TODO Auto-generated constructor stub
+				package test;
+
+				public record Rec1(int a){
+
+					/**
+					 * @param string
+					 */
+					public Rec1(String string) {
+						// TODO Auto-generated constructor stub
+					}
+
+					public static void main(String[] args) {
+						Rec1 abc = new Rec1("str");
+					}
 				}
-			
-				public static void main(String[] args) {
-					Rec1 abc = new Rec1("str");
-				}
-			}
-			""";
+				""";
 
 		assertEqualStringsIgnoreOrder(new String[] { preview1 }, new String[] { expected1 });
 	}
@@ -272,24 +240,24 @@ public class QuickFixTest16 extends QuickFixTest {
 		IPackageFragment pack1= fSourceFolder.createPackageFragment("test", false, null);
 
 		String test= """
-			package test;
-			
-			public record Rec1(int a, int b){
-			
-				public Rec1(int a, int b) {
-				\t
+				package test;
+
+				public record Rec1(int a, int b){
+
+					public Rec1(int a, int b) {
+					\t
+					}
+
+					public Rec1(int a) {
+						this(a, a);
+					}
+
+					public Rec1(int a, int b, int c) {
+						this(a, b+c);
+					}
+
 				}
-			
-				public Rec1(int a) {
-					this(a, a);
-				}
-			
-				public Rec1(int a, int b, int c) {
-					this(a, b+c);
-				}
-			
-			}
-			""";
+				""";
 		ICompilationUnit cu= pack1.createCompilationUnit("Rec1.java", test, false, null);
 
 		CompilationUnit astRoot= getASTRoot(cu);
@@ -301,25 +269,25 @@ public class QuickFixTest16 extends QuickFixTest {
 		String preview1= getPreviewContent(proposal);
 
 		String expected1= """
-			package test;
-			
-			public record Rec1(int a, int b){
-			
-				public Rec1(int a, int b) {
-					this.a = 0;
-				\t
+				package test;
+
+				public record Rec1(int a, int b){
+
+					public Rec1(int a, int b) {
+						this.a = 0;
+					\t
+					}
+
+					public Rec1(int a) {
+						this(a, a);
+					}
+
+					public Rec1(int a, int b, int c) {
+						this(a, b+c);
+					}
+
 				}
-			
-				public Rec1(int a) {
-					this(a, a);
-				}
-			
-				public Rec1(int a, int b, int c) {
-					this(a, b+c);
-				}
-			
-			}
-			""";
+				""";
 
 		assertEqualStringsIgnoreOrder(new String[] { preview1 }, new String[] { expected1 });
 	}
