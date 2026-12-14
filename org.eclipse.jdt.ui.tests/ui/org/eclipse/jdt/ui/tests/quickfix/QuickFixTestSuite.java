@@ -8,6 +8,10 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  *
+ * This is an implementation of an early-draft specification developed under the Java
+ * Community Process (JCP) and is made available for testing and evaluation purposes
+ * only. The code is not compatible with any specification of the JCP.
+ *
  * Contributors:
  *     IBM Corporation - initial API and implementation
  *     Suite moved from QuickFixTest.java
@@ -43,6 +47,7 @@ import org.junit.platform.suite.api.Suite;
 	ModifierCorrectionsQuickFixTest.class,
 	ModifierCorrectionsQuickFixTest1d7.class,
 	ModifierCorrectionsQuickFixTest9.class,
+	ModifierCorrectionsQuickFixTest28.class,
 	SuppressWarningsQuickFixTest.class,
 	GetterSetterQuickFixTest.class,
 	AssistQuickFixTest.class,
