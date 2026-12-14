@@ -12,12 +12,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -47,6 +49,7 @@ import org.eclipse.ui.part.FileEditorInput;
 import org.eclipse.ui.progress.UIJob;
 
 import org.eclipse.jdt.core.ElementChangedEvent;
+import org.eclipse.jdt.core.IClasspathEntry;
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.IElementChangedListener;
 import org.eclipse.jdt.core.IJavaElement;
@@ -56,8 +59,10 @@ import org.eclipse.jdt.core.IPackageFragment;
 import org.eclipse.jdt.core.IPackageFragmentRoot;
 import org.eclipse.jdt.core.IType;
 import org.eclipse.jdt.core.JavaCore;
+import org.eclipse.jdt.core.JavaModelException;
 
 import org.eclipse.jdt.internal.core.JavaElementDelta;
+import org.eclipse.jdt.internal.core.JavaModel;
 import org.eclipse.jdt.internal.core.JavaModelManager;
 import org.eclipse.jdt.internal.core.JavaProject;
 
@@ -72,7 +77,7 @@ import org.eclipse.jdt.internal.ui.util.CoreUtility;
 
 public class BreadcrumbStartupTests {
 	private enum Scenario {
-		NORMAL, SLOW, CLOSE, CANCEL, REPLACE,
+		NORMAL, SLOW, CLOSE, CANCEL, CANCEL_REPLACE, REPLACE,
 		CLASSPATH, RESOLVED_CLASSPATH, COALESCED_CLASSPATH, NULL_COLD, PENDING_CLASSPATH,
 		ROOT_CLASSPATH, OTHER_PROJECT, CONTENT_ONLY
 	}
@@ -95,6 +100,11 @@ public class BreadcrumbStartupTests {
 	@Test
 	public void cancelledInitializationCanBeRetried() throws Exception {
 		exercise(Scenario.CANCEL);
+	}
+
+	@Test
+	public void replacementInputSurvivesCancellationOfRunningInitialization() throws Exception {
+		exercise(Scenario.CANCEL_REPLACE);
 	}
 
 	@Test
@@ -239,6 +249,73 @@ public class BreadcrumbStartupTests {
 		}
 	}
 
+	private static void assertCancelledInitializationKeepsReplacement(IBreadcrumb breadcrumb, Viewer viewer,
+			IJavaProject project, ICompilationUnit first, IType second) throws Exception {
+		CountDownLatch running= new CountDownLatch(1);
+		CountDownLatch release= new CountDownLatch(1);
+		CountDownLatch done= new CountDownLatch(1);
+		AtomicReference<Job> cancelledJob= new AtomicReference<>();
+		AtomicReference<IStatus> result= new AtomicReference<>();
+		AtomicBoolean timedOut= new AtomicBoolean();
+		AtomicBoolean firstInitialization= new AtomicBoolean(true);
+		JavaProject gatedProject= new JavaProject(project.getProject(), (JavaModel) project.getJavaModel()) {
+			@Override
+			public IClasspathEntry[] getResolvedClasspath(boolean ignoreUnresolvedEntry) throws JavaModelException {
+				if (firstInitialization.compareAndSet(true, false)) {
+					running.countDown();
+					try {
+						if (!release.await(10, TimeUnit.SECONDS))
+							timedOut.set(true);
+					} catch (InterruptedException e) {
+						Thread.currentThread().interrupt();
+						timedOut.set(true);
+					}
+				}
+				return super.getResolvedClasspath(ignoreUnresolvedEntry);
+			}
+		};
+		JobChangeAdapter observer= new JobChangeAdapter() {
+			@Override
+			public void done(IJobChangeEvent event) {
+				if (event.getJob() == cancelledJob.get()) {
+					result.set(event.getResult());
+					done.countDown();
+				}
+			}
+		};
+		Job.getJobManager().addJobChangeListener(observer);
+		try {
+			// Close only the model: keep the container warm so resolving it cannot
+			// generate another classpath notification and accidentally retry the input.
+			project.close();
+			IPackageFragmentRoot root= (IPackageFragmentRoot) first.getAncestor(IJavaElement.PACKAGE_FRAGMENT_ROOT);
+			ICompilationUnit gatedInput= gatedProject.getPackageFragmentRoot(root.getResource())
+					.getPackageFragment(first.getParent().getElementName()).getCompilationUnit(first.getElementName());
+			IType replacement= gatedInput.getType(second.getElementName());
+			breadcrumb.setInput(gatedInput);
+			assertTrue(running.await(10, TimeUnit.SECONDS), "Initialization did not start");
+			Job[] jobs= Arrays.stream(Job.getJobManager().find(breadcrumb)).filter(job -> !(job instanceof UIJob)).toArray(Job[]::new);
+			assertEquals(1, jobs.length, "Expected the running initialization");
+			Job job= jobs[0];
+			cancelledJob.set(job);
+			assertEquals(Job.RUNNING, job.getState());
+			job.cancel();
+			assertNull(job.getResult(), "Cancellation must still be pending when the new input arrives");
+			breadcrumb.setInput(replacement);
+			release.countDown();
+			assertTrue(done.await(10, TimeUnit.SECONDS), "Cancelled initialization did not finish");
+			assertFalse(timedOut.get(), "Initialization escaped the cancellation gate");
+			assertNotNull(result.get());
+			assertEquals(IStatus.CANCEL, result.get().getSeverity());
+			awaitInitialization(breadcrumb);
+			awaitInput(viewer, second.getElementName());
+			assertEquals(replacement, viewer.getInput(), "Cancelling the previous initialization discarded the replacement input");
+		} finally {
+			release.countDown();
+			Job.getJobManager().removeJobChangeListener(observer);
+		}
+	}
+
 	private void exercise(Scenario scenario) throws Exception {
 		TestUtils.waitForEditorJobs(60_000, true);
 		TestUtils.waitForJobFamily(60_000, JavaUI.ID_PLUGIN);
@@ -338,6 +415,13 @@ public class BreadcrumbStartupTests {
 			awaitInitialization(breadcrumb);
 			if (scenario != Scenario.CLOSE)
 				awaitInput(viewer, scenario == Scenario.REPLACE ? "B" : "A");
+			if (scenario == Scenario.CANCEL_REPLACE) {
+				// Finish editor startup before the controlled cancellation, so queued
+				// selection/reconcile callbacks cannot supply an unrelated retry.
+				TestUtils.waitForReconciler(javaEditor, 60_000);
+				awaitInitialization(breadcrumb);
+				assertCancelledInitializationKeepsReplacement(breadcrumb, viewer, project, first, second);
+			}
 			if (scenario == Scenario.CLASSPATH || scenario == Scenario.RESOLVED_CLASSPATH
 					|| scenario == Scenario.COALESCED_CLASSPATH || scenario == Scenario.NULL_COLD || scenario == Scenario.ROOT_CLASSPATH) {
 				TestUtils.waitForReconciler(javaEditor, 60_000);
@@ -376,7 +460,7 @@ public class BreadcrumbStartupTests {
 				assertTrue(control.isDisposed());
 			} else {
 				IJavaElement input= assertInstanceOf(IJavaElement.class, viewer.getInput(), "Breadcrumb must eventually show the Java input");
-				String expected= scenario == Scenario.REPLACE ? "B" : "A";
+				String expected= scenario == Scenario.REPLACE || scenario == Scenario.CANCEL_REPLACE ? "B" : "A";
 				assertEquals(expected, input.getElementName());
 			}
 		} finally {

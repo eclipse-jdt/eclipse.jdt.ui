@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.eclipse.help.IContextProvider;
@@ -107,6 +108,7 @@ import org.eclipse.ui.part.ViewPart;
 import org.eclipse.ui.progress.UIJob;
 import org.eclipse.ui.views.WorkbenchViewerSetup;
 
+import org.eclipse.jdt.core.IElementChangedListener;
 import org.eclipse.jdt.core.IJavaElement;
 import org.eclipse.jdt.core.IMember;
 import org.eclipse.jdt.core.IType;
@@ -239,6 +241,7 @@ public class TypeHierarchyViewPart extends ViewPart implements ITypeHierarchyVie
 
 	private WorkingSetFilterActionGroup fWorkingSetActionGroup;
 	private Job fRestoreStateJob;
+	private Runnable fRestoreStateCleanup;
 
 	/**
 	 * Helper to open and activate editors.
@@ -1647,6 +1650,20 @@ public class TypeHierarchyViewPart extends ViewPart implements ITypeHierarchyVie
 		var display= fPagebook.getDisplay();
 		TypeHierarchyLifeCycle lifeCycle= fHierarchyLifeCycle;
 		AtomicReference<ITypeHierarchy> computedHierarchy= new AtomicReference<>();
+		AtomicBoolean changed= new AtomicBoolean();
+		AtomicBoolean accepted= new AtomicBoolean();
+		IElementChangedListener modelListener= _ -> {
+			ITypeHierarchy hierarchy;
+			synchronized (changed) {
+				changed.set(true);
+				hierarchy= accepted.get() ? computedHierarchy.get() : null;
+			}
+			// A notification may already have copied the temporary listener before
+			// its removal. Forward that notification after the handoff.
+			if (hierarchy != null)
+				lifeCycle.typeHierarchyChanged(hierarchy);
+		};
+		Runnable cleanup= () -> JavaCore.removeElementChangedListener(modelListener);
 		Job job= new Job(label) {
 			@Override
 			protected IStatus run(IProgressMonitor monitor) {
@@ -1658,7 +1675,7 @@ public class TypeHierarchyViewPart extends ViewPart implements ITypeHierarchyVie
 							return Status.OK_STATUS;
 					}
 					// Compute a detached hierarchy. A cancelled worker must not mutate
-					// the current view's life cycle or install listeners after disposal.
+					// the current view's life cycle or leave listeners after disposal.
 					computedHierarchy.set(lifeCycle.createTypeHierarchy(hierarchyInput, monitor));
 					return monitor.isCanceled() ? Status.CANCEL_STATUS : Status.OK_STATUS;
 				} catch (JavaModelException e) {
@@ -1679,20 +1696,34 @@ public class TypeHierarchyViewPart extends ViewPart implements ITypeHierarchyVie
 				UIJob update= new UIJob(display, label) {
 					@Override
 					public IStatus runInUIThread(IProgressMonitor monitor) {
-						if (fRestoreStateJob != job || isDisposed() || fPagebook.isDisposed())
-							return Status.CANCEL_STATUS;
-						fRestoreStateJob= null;
-						if (!event.getResult().isOK()) {
-							clearInput();
-							return event.getResult();
+						try {
+							if (fRestoreStateJob != job || isDisposed() || fPagebook.isDisposed())
+								return Status.CANCEL_STATUS;
+							if (!event.getResult().isOK()) {
+								fRestoreStateJob= null;
+								fRestoreStateCleanup= null;
+								clearInput();
+								return event.getResult();
+							}
+							ITypeHierarchy hierarchy= computedHierarchy.get();
+							synchronized (changed) {
+								if (!changed.get()) {
+									if (hierarchy != null)
+										fHierarchyLifeCycle.installHierarchy(hierarchyInput, hierarchy);
+									accepted.set(true);
+								}
+							}
+							if (!accepted.get()) {
+								restoreState(memento);
+								return Status.CANCEL_STATUS;
+							}
+							fRestoreStateJob= null;
+							fRestoreStateCleanup= null;
+							JavaCore.runReadOnly(() -> doRestoreState(memento, hierarchy == null ? null : hierarchyInput));
+							return Status.OK_STATUS;
+						} finally {
+							cleanup.run();
 						}
-						ITypeHierarchy hierarchy= computedHierarchy.get();
-						JavaCore.runReadOnly(() -> {
-							if (hierarchy != null)
-								fHierarchyLifeCycle.installHierarchy(hierarchyInput, hierarchy);
-							doRestoreState(memento, hierarchy == null ? null : hierarchyInput);
-						});
-						return Status.OK_STATUS;
 					}
 
 					@Override
@@ -1705,14 +1736,22 @@ public class TypeHierarchyViewPart extends ViewPart implements ITypeHierarchyVie
 			}
 		});
 		fRestoreStateJob= job;
+		fRestoreStateCleanup= cleanup;
+		// Observe changes during computation as well as while publication is queued.
+		// The detached hierarchy does not yet have its permanent model listeners.
+		JavaCore.addElementChangedListener(modelListener);
 		job.schedule();
 	}
 
 	private void cancelRestoreState() {
 		Job job= fRestoreStateJob;
 		fRestoreStateJob= null;
+		Runnable cleanup= fRestoreStateCleanup;
+		fRestoreStateCleanup= null;
 		if (job != null)
 			job.cancel();
+		if (cleanup != null)
+			cleanup.run();
 	}
 
 	/**

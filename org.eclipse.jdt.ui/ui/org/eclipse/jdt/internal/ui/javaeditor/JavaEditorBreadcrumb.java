@@ -16,6 +16,7 @@ package org.eclipse.jdt.internal.ui.javaeditor;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.eclipse.swt.SWT;
@@ -607,6 +608,8 @@ public class JavaEditorBreadcrumb extends EditorBreadcrumb {
 	private long fInitializedClasspathGeneration;
 	private IJavaProject fInitializingProject;
 	private Job fInitializationJob;
+	// The reference stays on the UI thread; each job sets its own flag on cancellation.
+	private AtomicBoolean fInitializationCancelled;
 	private Object fPendingInput;
 	private boolean fPendingRefresh;
 
@@ -861,8 +864,10 @@ public class JavaEditorBreadcrumb extends EditorBreadcrumb {
 			if (project != null && (!project.equals(fInitializedProject) || !project.isOpen()
 					|| fInitializedClasspathGeneration != fClasspathGeneration.get())) {
 				IStatus result= fInitializationJob == null ? null : fInitializationJob.getResult();
-				// A new request must not be discarded by a cancelled job's pending UI callback.
-				if (!project.equals(fInitializingProject) || result != null && !result.isOK()) {
+				// A cancelled job can still be running or awaiting its UI callback.
+				if (!project.equals(fInitializingProject)
+						|| fInitializationCancelled != null && fInitializationCancelled.get()
+						|| result != null && !result.isOK()) {
 					cancelInitialization();
 					initializeProject(project);
 				}
@@ -890,6 +895,7 @@ public class JavaEditorBreadcrumb extends EditorBreadcrumb {
 	private void initializeProject(IJavaProject project) {
 		long generation= fClasspathGeneration.get();
 		Display display= fViewer.getControl().getDisplay();
+		AtomicBoolean cancelled= new AtomicBoolean();
 		Job job= new Job(JavaUIMessages.JavaPlugin_initializing_ui) {
 			@Override
 			protected IStatus run(IProgressMonitor monitor) {
@@ -912,6 +918,11 @@ public class JavaEditorBreadcrumb extends EditorBreadcrumb {
 			}
 
 			@Override
+			protected void canceling() {
+				cancelled.set(true);
+			}
+
+			@Override
 			public boolean belongsTo(Object family) {
 				return family == JavaEditorBreadcrumb.this || JavaUI.ID_PLUGIN.equals(family);
 			}
@@ -925,6 +936,7 @@ public class JavaEditorBreadcrumb extends EditorBreadcrumb {
 						if (fViewer == null || fViewer.getControl().isDisposed() || fInitializationJob != job)
 							return Status.CANCEL_STATUS;
 						fInitializationJob= null;
+						fInitializationCancelled= null;
 						fInitializingProject= null;
 						Object input= fPendingInput;
 						boolean refresh= fPendingRefresh;
@@ -951,6 +963,7 @@ public class JavaEditorBreadcrumb extends EditorBreadcrumb {
 		});
 		fInitializingProject= project;
 		fInitializationJob= job;
+		fInitializationCancelled= cancelled;
 		job.setPriority(Job.DECORATE);
 		job.schedule();
 	}
@@ -958,6 +971,7 @@ public class JavaEditorBreadcrumb extends EditorBreadcrumb {
 	private void cancelInitialization() {
 		Job job= fInitializationJob;
 		fInitializationJob= null;
+		fInitializationCancelled= null;
 		fInitializingProject= null;
 		fPendingInput= null;
 		fPendingRefresh= false;

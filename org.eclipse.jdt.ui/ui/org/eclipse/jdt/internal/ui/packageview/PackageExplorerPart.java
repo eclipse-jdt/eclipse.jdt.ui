@@ -20,6 +20,7 @@ import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.eclipse.help.IContextProvider;
@@ -107,8 +108,10 @@ import org.eclipse.ui.views.framelist.TreeFrame;
 
 import org.eclipse.jdt.core.IClassFile;
 import org.eclipse.jdt.core.ICompilationUnit;
+import org.eclipse.jdt.core.IElementChangedListener;
 import org.eclipse.jdt.core.IJarEntryResource;
 import org.eclipse.jdt.core.IJavaElement;
+import org.eclipse.jdt.core.IJavaElementDelta;
 import org.eclipse.jdt.core.IJavaModel;
 import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.jdt.core.IOrdinaryClassFile;
@@ -189,6 +192,7 @@ public class PackageExplorerPart extends ViewPart
 	// Owned by the UI thread. Never wait for this job during activation or disposal.
 	private Job fEditorLinkJob;
 	private IEditorPart fLinkedEditor;
+	private IElementChangedListener fEditorLinkModelListener;
 
 	private int fRootMode;
 	private WorkingSetModel fWorkingSetModel;
@@ -1027,6 +1031,8 @@ public class PackageExplorerPart extends ViewPart
 		// Revealing a selection also asks the content provider for parents and
 		// children. Prepare its model before allowing those UI queries to run.
 		AtomicReference<Object> resolvedInput= new AtomicReference<>();
+		AtomicReference<IJavaProject> linkedProject= new AtomicReference<>();
+		AtomicBoolean classpathChanged= new AtomicBoolean();
 		var display= fViewer.getControl().getDisplay();
 		Job job= new Job(JavaUIMessages.JavaPlugin_initializing_ui) {
 			@Override
@@ -1037,6 +1043,7 @@ public class PackageExplorerPart extends ViewPart
 					Object input= getInputFromEditor(editorInput);
 					IJavaProject project= input instanceof IJavaElement element ? element.getJavaProject()
 							: input instanceof IResource resource ? JavaCore.create(resource.getProject()) : null;
+					linkedProject.set(project);
 					if (project != null && project.exists()) {
 						project.getResolvedClasspath(true);
 						if (monitor.isCanceled())
@@ -1063,14 +1070,19 @@ public class PackageExplorerPart extends ViewPart
 				UIJob update= new UIJob(display, job.getName()) {
 					@Override
 					public IStatus runInUIThread(IProgressMonitor monitor) {
-						if (fEditorLinkJob != job || fViewer.getControl().isDisposed())
+						if (fEditorLinkJob != job)
 							return Status.CANCEL_STATUS;
-						fEditorLinkJob= null;
-						fLinkedEditor= null;
-						if (!event.getResult().isOK() || !fLinkingEnabled
+						if (fViewer.getControl().isDisposed() || !event.getResult().isOK() || !fLinkingEnabled
 								|| getSite().getPage().getActiveEditor() != editor
-								|| !editorInput.equals(editor.getEditorInput()))
+								|| !editorInput.equals(editor.getEditorInput())) {
+							cancelEditorLink();
 							return Status.CANCEL_STATUS;
+						}
+						if (classpathChanged.get()) {
+							editorActivated(editor);
+							return Status.CANCEL_STATUS;
+						}
+						cancelEditorLink();
 						Object input= resolvedInput.get();
 						if (input != null) {
 							if (!inputIsSelected(editorInput))
@@ -1092,6 +1104,13 @@ public class PackageExplorerPart extends ViewPart
 		});
 		fLinkedEditor= editor;
 		fEditorLinkJob= job;
+		// getInputFromEditor() can already resolve the classpath. Track changes
+		// from before that query until its UI completion accepts the prepared model.
+		fEditorLinkModelListener= event -> {
+			if (hasEditorLinkClasspathChange(event.getDelta(), linkedProject.get()))
+				classpathChanged.set(true);
+		};
+		JavaCore.addElementChangedListener(fEditorLinkModelListener);
 		job.setSystem(true);
 		job.setPriority(Job.DECORATE);
 		job.schedule();
@@ -1101,8 +1120,36 @@ public class PackageExplorerPart extends ViewPart
 		Job job= fEditorLinkJob;
 		fEditorLinkJob= null;
 		fLinkedEditor= null;
+		if (fEditorLinkModelListener != null) {
+			JavaCore.removeElementChangedListener(fEditorLinkModelListener);
+			fEditorLinkModelListener= null;
+		}
 		if (job != null)
 			job.cancel();
+	}
+
+	private static boolean hasEditorLinkClasspathChange(IJavaElementDelta delta, IJavaProject project) {
+		IJavaElement element= delta.getElement();
+		int flags= delta.getFlags();
+		if (element instanceof IJavaProject) {
+			if (project != null && !project.equals(element))
+				return false;
+			if (delta.getKind() != IJavaElementDelta.CHANGED
+					|| (flags & (IJavaElementDelta.F_CLASSPATH_CHANGED | IJavaElementDelta.F_RESOLVED_CLASSPATH_CHANGED
+							| IJavaElementDelta.F_OPENED | IJavaElementDelta.F_CLOSED)) != 0)
+				return true;
+		} else if (element instanceof IPackageFragmentRoot) {
+			return (project == null || project.equals(element.getJavaProject())) && (delta.getKind() != IJavaElementDelta.CHANGED
+					|| (flags & (IJavaElementDelta.F_ADDED_TO_CLASSPATH | IJavaElementDelta.F_REMOVED_FROM_CLASSPATH
+							| IJavaElementDelta.F_REORDER | IJavaElementDelta.F_ARCHIVE_CONTENT_CHANGED)) != 0);
+		} else if (!(element instanceof IJavaModel)) {
+			return false;
+		}
+		for (IJavaElementDelta child : delta.getAffectedChildren()) {
+			if (hasEditorLinkClasspathChange(child, project))
+				return true;
+		}
+		return false;
 	}
 
 	private Object getInputFromEditor(IEditorInput editorInput) {
