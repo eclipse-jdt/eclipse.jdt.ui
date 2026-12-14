@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2000, 2020 IBM Corporation and others.
+ * Copyright (c) 2000, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -18,9 +18,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import java.util.Hashtable;
+import java.util.Map;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import org.eclipse.jdt.testplugin.JavaProjectHelper;
+
+import org.eclipse.core.runtime.CoreException;
 
 import org.eclipse.jface.preference.PreferenceStore;
 
@@ -31,8 +38,13 @@ import org.eclipse.jface.text.IDocumentPartitioner;
 import org.eclipse.jface.text.ITypedRegion;
 import org.eclipse.jface.text.TypedRegion;
 
+import org.eclipse.jdt.core.IJavaProject;
+import org.eclipse.jdt.core.JavaCore;
+
 import org.eclipse.jdt.ui.text.IJavaPartitions;
 import org.eclipse.jdt.ui.text.JavaTextTools;
+
+import org.eclipse.jdt.internal.ui.text.JavaPartitionerManager;
 
 public class JavaPartitionerTest {
 	private JavaTextTools fTextTools;
@@ -810,6 +822,78 @@ public class JavaPartitionerTest {
 
 		} catch (BadLocationException x) {
 			fail();
+		}
+	}
+
+	/**
+	 * A <code>null</code> project means the workspace settings, regardless of the active editor
+	 * or selection.
+	 */
+	@Test
+	public void testCreateDocumentPartitionerWithoutProjectUsesWorkspaceCompliance() {
+		Map<String, String> savedOptions= JavaCore.getOptions();
+		try {
+			Map<String, String> options= JavaCore.getOptions();
+			options.put(JavaCore.COMPILER_SOURCE, JavaCore.VERSION_17);
+			JavaCore.setOptions(new Hashtable<>(options));
+			assertEquals(IJavaPartitions.JAVA_MULTI_LINE_STRING, contentTypeInsideTextBlock(), "text block with workspace compliance 17");
+
+			options.put(JavaCore.COMPILER_SOURCE, JavaCore.VERSION_1_8);
+			JavaCore.setOptions(new Hashtable<>(options));
+			assertFalse(IJavaPartitions.JAVA_MULTI_LINE_STRING.equals(contentTypeInsideTextBlock()), "no text block with workspace compliance 1.8");
+		} finally {
+			JavaCore.setOptions(new Hashtable<>(savedOptions));
+		}
+	}
+
+	/**
+	 * The source level of the given project decides whether text blocks are recognized, even if it
+	 * differs from the workspace settings.
+	 */
+	@Test
+	public void testCreateDocumentPartitionerWithProjectUsesProjectCompliance() throws Exception {
+		Map<String, String> savedOptions= JavaCore.getOptions();
+		IJavaProject project17= null;
+		IJavaProject project8= null;
+		try {
+			project17= JavaProjectHelper.createJavaProject("PartitionerP17", "bin");
+			project17.setOption(JavaCore.COMPILER_SOURCE, JavaCore.VERSION_17);
+			project8= JavaProjectHelper.createJavaProject("PartitionerP8", "bin");
+			project8.setOption(JavaCore.COMPILER_SOURCE, JavaCore.VERSION_1_8);
+
+			Map<String, String> options= JavaCore.getOptions();
+			options.put(JavaCore.COMPILER_SOURCE, JavaCore.VERSION_1_8);
+			JavaCore.setOptions(new Hashtable<>(options));
+			assertEquals(IJavaPartitions.JAVA_MULTI_LINE_STRING, contentTypeInsideTextBlock(project17), "text block in project 17, workspace 1.8");
+
+			options.put(JavaCore.COMPILER_SOURCE, JavaCore.VERSION_17);
+			JavaCore.setOptions(new Hashtable<>(options));
+			assertFalse(IJavaPartitions.JAVA_MULTI_LINE_STRING.equals(contentTypeInsideTextBlock(project8)), "no text block in project 1.8, workspace 17");
+		} finally {
+			JavaCore.setOptions(new Hashtable<>(savedOptions));
+			deleteProject(project17);
+			deleteProject(project8);
+		}
+	}
+
+	private static void deleteProject(IJavaProject project) throws CoreException {
+		if (project != null) {
+			JavaProjectHelper.delete(project);
+		}
+	}
+
+	private String contentTypeInsideTextBlock() {
+		return contentTypeInsideTextBlock(null);
+	}
+
+	private String contentTypeInsideTextBlock(IJavaProject project) {
+		Document document= new Document("String s= \"\"\"\n  text\n  \"\"\";");
+		IDocumentPartitioner partitioner= JavaPartitionerManager.createDocumentPartitioner(project);
+		partitioner.connect(document);
+		try {
+			return partitioner.getContentType(document.get().indexOf("text"));
+		} finally {
+			partitioner.disconnect();
 		}
 	}
 }

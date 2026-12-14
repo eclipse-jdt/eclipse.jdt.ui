@@ -271,6 +271,11 @@ public abstract class AbstractJavaCompletionProposal implements IJavaCompletionP
 	protected final JavaContentAssistInvocationContext fInvocationContext;
 
 	/**
+	 * Tell if the completion is being called from a class in the default package
+	 */
+	protected boolean isDefaultPackage = false;
+
+	/**
 	 * Cache to store last validation state.
 	 * @since 3.5
 	 */
@@ -956,7 +961,10 @@ public abstract class AbstractJavaCompletionProposal implements IJavaCompletionP
 	protected int getPatternMatchRule(String pattern, String string) {
 		String start;
 		try {
-			start= string.substring(0, pattern.length());
+			int length= pattern.length();
+			if (string.length() < pattern.length())
+				length= string.length();
+			start= string.substring(0, length);
 		} catch (StringIndexOutOfBoundsException e) {
 			String message= "Error retrieving proposal text.\nDisplay string:\n" + string + "\nPattern:\n" + pattern; //$NON-NLS-1$//$NON-NLS-2$
 			JavaPlugin.log(new Status(IStatus.ERROR, JavaPlugin.getPluginId(), IStatus.OK, message, e));

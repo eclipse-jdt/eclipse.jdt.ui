@@ -16,6 +16,7 @@ package org.eclipse.jdt.internal.ui.preferences.cleanup;
 
 import java.util.Map;
 
+import org.eclipse.swt.custom.StyledText;
 import org.eclipse.swt.widgets.Composite;
 
 import org.eclipse.core.runtime.IStatus;
@@ -107,6 +108,27 @@ public class CleanUpPreview extends JavaPreview {
 		    context.dispose();
 		    fSourceViewer.setRedraw(true);
 		}
+	}
+
+	public void scrollToLine(int line) {
+		StyledText widget= fSourceViewer.getTextWidget();
+		if (widget == null || widget.isDisposed()) {
+			return;
+		}
+		widget.getDisplay().asyncExec(() -> {
+			if (widget.isDisposed()) {
+				return;
+			}
+			int lineCount= widget.getLineCount();
+			if (line < 0 || line >= lineCount) {
+				return;
+			}
+			int clientAreaHeight= widget.getClientArea().height;
+			int lineHeight= widget.getLineHeight();
+			int visibleLines= lineHeight > 0 ? clientAreaHeight / lineHeight : 0;
+			int topLine= Math.max(0, line - visibleLines / 2);
+			widget.setTopIndex(topLine);
+		});
 	}
 
     @Override

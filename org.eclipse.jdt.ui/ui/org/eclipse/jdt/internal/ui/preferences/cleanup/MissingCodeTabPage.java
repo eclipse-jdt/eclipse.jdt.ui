@@ -41,6 +41,8 @@ public final class MissingCodeTabPage extends AbstractCleanUpTabPage {
 	@Override
 	protected void doCreatePreferences(Composite composite, int numColumns) {
 
+    	int index= 0;
+
     	Group annotationsGroup= createGroup(numColumns, composite, CleanUpMessages.MissingCodeTabPage_GroupName_Annotations);
 
 		final CheckboxPreference annotationsPref= createCheckboxPref(annotationsGroup, numColumns, CleanUpMessages.MissingCodeTabPage_CheckboxName_AddMissingAnnotations, CleanUpConstants.ADD_MISSING_ANNOTATIONS, CleanUpModifyDialog.FALSE_TRUE);
@@ -59,6 +61,7 @@ public final class MissingCodeTabPage extends AbstractCleanUpTabPage {
 		registerSlavePreference(overridePref, new CheckboxPreference[] {overrideInterfacePref});
 
 		overrideInterfacePref.setEnabled(overridePref.getEnabled() && overridePref.getChecked());
+		setPreviewCleanUpIndex(index++, annotationsPref, overridePref, overrideInterfacePref, deprecatedPref);
 
 		if (!isSaveAction()) {
 			Group pppGroup= createGroup(numColumns, composite, CleanUpMessages.MissingCodeTabPage_GroupName_PotentialProgrammingProblems);
@@ -69,10 +72,12 @@ public final class MissingCodeTabPage extends AbstractCleanUpTabPage {
 			final RadioPreference generatedPref= createRadioPref(pppGroup, 1, CleanUpMessages.MissingCodeTabPage_RadioName_AddGeneratedSUID, CleanUpConstants.ADD_MISSING_SERIAL_VERSION_ID_GENERATED, CleanUpModifyDialog.FALSE_TRUE);
 			final RadioPreference defaultPref= createRadioPref(pppGroup, 1, CleanUpMessages.MissingCodeTabPage_RadioName_AddDefaultSUID, CleanUpConstants.ADD_MISSING_SERIAL_VERSION_ID_DEFAULT, CleanUpModifyDialog.FALSE_TRUE);
 			registerSlavePreference(addSUIDPref, new RadioPreference[] {generatedPref, defaultPref});
+			setPreviewCleanUpIndex(index++, addSUIDPref);
 
 			Group udGroup= createGroup(numColumns, composite, CleanUpMessages.MissingCodeTabPage_GroupName_UnimplementedCode);
 			CheckboxPreference addMethodPref= createCheckboxPref(udGroup, numColumns, CleanUpMessages.MissingCodeTabPage_CheckboxName_AddMethods, CleanUpConstants.ADD_MISSING_METHODES, CleanUpModifyDialog.FALSE_TRUE);
 			registerPreference(addMethodPref);
+			setPreviewCleanUpIndex(index++, addMethodPref);
 
 			createLabel(numColumns, udGroup, CleanUpMessages.MissingCodeTabPage_Label_CodeTemplatePreferencePage);
 		}
