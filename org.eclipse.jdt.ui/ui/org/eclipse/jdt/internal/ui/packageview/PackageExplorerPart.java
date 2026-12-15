@@ -1235,11 +1235,18 @@ public class PackageExplorerPart extends ViewPart
 			// fix for 64634 Navigate/Show in/Package Explorer doesn't work
 			IStructuredSelection structuredSelection= ((IStructuredSelection) selection);
 			if (structuredSelection.size() == 1) {
-				int res= tryToReveal(structuredSelection.getFirstElement());
-				if (res == IStatus.OK)
+				Object element= structuredSelection.getFirstElement();
+				if (isViewElement(element)) {
+					int res= tryToReveal(element);
+					if (res == IStatus.OK)
+						return true;
+					if (res == IStatus.CANCEL)
+						return false;
+				} else if (revealElementOrParent(element)) {
 					return true;
-				if (res == IStatus.CANCEL)
-					return false;
+				}
+				// else an element of another model (for example a C function): do not ask
+				// to remove filters for it, show the editor input instead
 			} else if (structuredSelection.size() > 1) {
 				selectReveal(structuredSelection);
 				return true;
@@ -1253,6 +1260,13 @@ public class PackageExplorerPart extends ViewPart
 		}
 
 		return false;
+	}
+
+	private boolean isViewElement(Object element) {
+		Object converted= convertElement(element);
+		return converted instanceof IJavaElement || converted instanceof IResource
+				|| converted instanceof IJarEntryResource || converted instanceof IWorkingSet
+				|| converted instanceof PackageFragmentRootContainer;
 	}
 
 	/**
