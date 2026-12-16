@@ -256,7 +256,7 @@ public class JavaDropAdapterAssistant extends CommonDropAdapterAssistant {
 		if (fMoveProcessor == null)
 			return DND.DROP_NONE;
 
-		if (!fMoveProcessor.setDestination(ReorgDestinationFactory.createDestination(target)).isOK())
+		if (fMoveProcessor.setDestination(ReorgDestinationFactory.createDestination(target)).hasError())
 			return DND.DROP_NONE;
 
 		return DND.DROP_MOVE;
