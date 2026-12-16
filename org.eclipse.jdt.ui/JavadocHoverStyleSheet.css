@@ -83,6 +83,17 @@ code .jc-static-field  { color: jc_static_field_color; font-weight: jc_static_fi
 code .jc-static-final-field { color: jc_static_final_field_color; font-weight: jc_static_final_field_weight; font-style: jc_static_final_field_style; text-decoration: jc_static_final_field_decoration; }
 code .jc-enum          { color: jc_enum_color; font-weight: jc_enum_weight; font-style: jc_enum_style; text-decoration: jc_enum_decoration; }
 
+/* Non-Java fenced code syntax highlighting */
+code .fc-keyword        { color: fc_keyword_color; font-weight: fc_keyword_weight; font-style: fc_keyword_style; text-decoration: fc_keyword_decoration; }
+code .fc-string         { color: fc_string_color; font-weight: fc_string_weight; font-style: fc_string_style; text-decoration: fc_string_decoration; }
+code .fc-comment        { color: fc_comment_color; font-weight: fc_comment_weight; font-style: fc_comment_style; text-decoration: fc_comment_decoration; }
+code .fc-number         { color: fc_number_color; font-weight: fc_number_weight; font-style: fc_number_style; text-decoration: fc_number_decoration; }
+code .fc-operator       { color: fc_operator_color; }
+code .fc-type           { color: fc_type_color; font-weight: fc_type_weight; font-style: fc_type_style; text-decoration: fc_type_decoration; }
+code .fc-method         { color: fc_method_color; font-weight: fc_method_weight; font-style: fc_method_style; text-decoration: fc_method_decoration; }
+code .fc-variable       { color: fc_variable_color; font-weight: fc_variable_weight; font-style: fc_variable_style; text-decoration: fc_variable_decoration; }
+code .fc-bracket        { color: fc_bracket_color; }
+
 /* Workarounds for new Javadoc stylesheet (1.7) */ 
 ul.blockList li.blockList, ul.blockListLast li.blockList {
     list-style:none;

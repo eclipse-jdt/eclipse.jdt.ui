@@ -7966,4 +7966,10 @@
         </enabledWhen>
      </stickyLinesProvider>
   </extension>
+  <extension
+        point="org.eclipse.jdt.ui.semanticTokens">
+     <provider
+           class="org.eclipse.jdt.internal.ui.javaeditor.TextBlockLanguageTokensProvider">
+     </provider>
+  </extension>
 </plugin>
