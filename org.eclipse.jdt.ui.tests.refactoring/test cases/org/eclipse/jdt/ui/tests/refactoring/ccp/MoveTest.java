@@ -1258,6 +1258,34 @@ public class MoveTest extends GenericRefactoringTest {
 	}
 
 	@Test
+	public void testDestination_no_cuToOwnRootInModule() throws Exception {
+		// a named module can't have classes in the default package
+		IJavaProject project= getRoot().getJavaProject();
+		Map<String, String> oldOptions= project.getOptions(false);
+		Map<String, String> options= project.getOptions(false);
+		JavaCore.setComplianceOptions(JavaCore.VERSION_9, options);
+		project.setOptions(options);
+		try {
+			getRoot().getPackageFragment("").createCompilationUnit("module-info.java", "module m {}", false, new NullProgressMonitor());
+			ICompilationUnit cu1= getPackageP().createCompilationUnit("A.java", "package p;class A{}", false, new NullProgressMonitor());
+			JavaMoveProcessor ref= verifyEnabled(new IResource[0], new IJavaElement[] { cu1 }, createReorgQueries());
+
+			verifyInvalidDestination(ref, getRoot());
+		} finally {
+			project.setOptions(oldOptions);
+		}
+	}
+
+	@Test
+	public void testDestination_yes_cuToOwnRoot() throws Exception {
+		// https://github.com/eclipse-jdt/eclipse.jdt.ui/issues/3287: moves to the default package
+		ICompilationUnit cu1= getPackageP().createCompilationUnit("A.java", "package p;class A{}", false, new NullProgressMonitor());
+		JavaMoveProcessor ref= verifyEnabled(new IResource[0], new IJavaElement[] { cu1 }, createReorgQueries());
+
+		verifyValidDestination(ref, getRoot());
+	}
+
+	@Test
 	public void testDestination_no_cuFromRoot() throws Exception {
 		//import statement with type from default package - only <= java 1.3
 		IJavaProject javaProject= getRoot().getJavaProject();
