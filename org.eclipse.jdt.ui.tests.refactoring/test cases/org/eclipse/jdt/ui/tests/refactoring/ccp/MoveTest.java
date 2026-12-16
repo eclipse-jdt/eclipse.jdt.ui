@@ -1258,6 +1258,15 @@ public class MoveTest extends GenericRefactoringTest {
 	}
 
 	@Test
+	public void testDestination_yes_cuToOwnRoot() throws Exception {
+		// https://github.com/eclipse-jdt/eclipse.jdt.ui/issues/3287: moves to the default package
+		ICompilationUnit cu1= getPackageP().createCompilationUnit("A.java", "package p;class A{}", false, new NullProgressMonitor());
+		JavaMoveProcessor ref= verifyEnabled(new IResource[0], new IJavaElement[] { cu1 }, createReorgQueries());
+
+		verifyValidDestination(ref, getRoot());
+	}
+
+	@Test
 	public void testDestination_no_cuFromRoot() throws Exception {
 		//import statement with type from default package - only <= java 1.3
 		IJavaProject javaProject= getRoot().getJavaProject();
