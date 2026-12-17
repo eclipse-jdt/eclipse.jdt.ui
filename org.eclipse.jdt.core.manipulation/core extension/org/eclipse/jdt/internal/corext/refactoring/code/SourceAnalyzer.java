@@ -51,6 +51,8 @@ import org.eclipse.jdt.core.dom.MethodDeclaration;
 import org.eclipse.jdt.core.dom.MethodInvocation;
 import org.eclipse.jdt.core.dom.Modifier;
 import org.eclipse.jdt.core.dom.Name;
+import org.eclipse.jdt.core.dom.QualifiedName;
+import org.eclipse.jdt.core.dom.QualifiedType;
 import org.eclipse.jdt.core.dom.ReturnStatement;
 import org.eclipse.jdt.core.dom.SimpleName;
 import org.eclipse.jdt.core.dom.SingleVariableDeclaration;
@@ -407,11 +409,21 @@ class SourceAnalyzer  {
 
 	private class AccessAnalyzer extends ASTVisitor {
 		public boolean accessesPrivate;
+		public final List<IBinding> unqualifiedPrivateMembers= new ArrayList<>();
 		public boolean accessesProtected;
 		public boolean accessesPackagePrivate;
+		private final ITypeBinding fDeclaringType;
+
+		public AccessAnalyzer(ITypeBinding declaringType) {
+			fDeclaringType= declaringType;
+		}
+
 		@Override
 		public boolean visit(SimpleName node) {
 			IBinding binding= node.resolveBinding();
+			if (!node.isDeclaration() && isUnqualified(node) && isPrivateMemberOfDeclaringType(binding)) {
+				unqualifiedPrivateMembers.add(binding);
+			}
 			return checkBindingAccess(binding);
 		}
 
@@ -448,6 +460,33 @@ class SourceAnalyzer  {
 			}
 			return true;
 		}
+
+		private boolean isUnqualified(SimpleName node) {
+			StructuralPropertyDescriptor location= node.getLocationInParent();
+			if (location == FieldAccess.NAME_PROPERTY) {
+				return ((FieldAccess) node.getParent()).getExpression() instanceof ThisExpression;
+			}
+			if (location == MethodInvocation.NAME_PROPERTY) {
+				Expression expression= ((MethodInvocation) node.getParent()).getExpression();
+				return expression == null || expression instanceof ThisExpression;
+			}
+			return location != QualifiedName.NAME_PROPERTY && location != QualifiedType.NAME_PROPERTY;
+		}
+
+		private boolean isPrivateMemberOfDeclaringType(IBinding binding) {
+			if (binding == null || !Modifier.isPrivate(binding.getModifiers())) {
+				return false;
+			}
+			ITypeBinding owner= null;
+			if (binding instanceof IVariableBinding varBinding) {
+				owner= varBinding.getDeclaringClass();
+			} else if (binding instanceof IMethodBinding methodBinding) {
+				owner= methodBinding.getDeclaringClass();
+			} else if (binding instanceof ITypeBinding typeBinding) {
+				owner= typeBinding.getDeclaringClass();
+			}
+			return owner != null && fDeclaringType != null && owner.getTypeDeclaration().isEqualTo(fDeclaringType.getTypeDeclaration());
+		}
 	}
 
 	private ITypeRoot fTypeRoot;
@@ -472,6 +511,7 @@ class SourceAnalyzer  {
 	private boolean fInterruptedExecutionFlow;
 
 	private boolean fAccessesPrivate;
+	private List<IBinding> fUnqualifiedPrivateMembers;
 	private boolean fAccessesProtected;
 	private boolean fAccessesPackagePrivate;
 
@@ -514,9 +554,10 @@ class SourceAnalyzer  {
 			result.addFatalError(RefactoringCoreMessages.InlineMethodRefactoring_SourceAnalyzer_methoddeclaration_has_errors, JavaStatusContext.create(fTypeRoot));
 			return result;
 		}
-		AccessAnalyzer accessAnalyzer= new AccessAnalyzer();
+		AccessAnalyzer accessAnalyzer= new AccessAnalyzer(declarationBinding.getDeclaringClass());
 		fDeclaration.accept(accessAnalyzer);
 		fAccessesPrivate= accessAnalyzer.accessesPrivate;
+		fUnqualifiedPrivateMembers= accessAnalyzer.unqualifiedPrivateMembers;
 		fAccessesProtected= accessAnalyzer.accessesProtected;
 		fAccessesPackagePrivate= accessAnalyzer.accessesPackagePrivate;
 		ActivationAnalyzer analyzer= new ActivationAnalyzer();
@@ -641,6 +682,14 @@ class SourceAnalyzer  {
 
 	public boolean accessesPrivate() {
 		return fAccessesPrivate;
+	}
+
+	/**
+	 * @return the private fields, methods and member types of the method's declaring type that the
+	 *         method body refers to by their simple name or with <code>this</code>
+	 */
+	public List<IBinding> getUnqualifiedPrivateMembers() {
+		return fUnqualifiedPrivateMembers;
 	}
 
 	public boolean accessesProtected() {
