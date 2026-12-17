@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2000, 2025 IBM Corporation and others.
+ * Copyright (c) 2000, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -970,7 +970,7 @@ public class SourceProvider {
 		return false;
 	}
 
-	public RefactoringStatus checkAccessCompatible(ASTNode targetNode) throws JavaModelException {
+	public RefactoringStatus checkAccessCompatible(ASTNode targetNode, ASTNode call) throws JavaModelException {
 		RefactoringStatus result= new RefactoringStatus();
 		if (fAnalyzer.onlyAccessesPublic()) {
 			return result;
@@ -989,6 +989,9 @@ public class SourceProvider {
 				ITypeBinding declTypeNodeBinding= declTypeNode.resolveBinding();
 				if (typeNodeBinding != null && declTypeNodeBinding != null) {
 					if (typeNodeBinding.isEqualTo(declTypeNodeBinding)) {
+						if (fAnalyzer.accessesPrivateMemberOfDeclaringType() && isUnqualifiedOutsideOf(call, declBinding.getDeclaringClass())) {
+							result.addFatalError(RefactoringCoreMessages.InlineMethodRefactoring_SourceAnalyzer_methoddeclaration_accesses_private, JavaStatusContext.create(fTypeRoot));
+						}
 						return result;
 					}
 				}
@@ -1022,5 +1025,23 @@ public class SourceProvider {
 			}
 		}
 		return result;
+	}
+
+	/*
+	 * Whether the inlined body keeps its simple names (the call has no receiver, or this/super)
+	 * at a call site that is not nested in the declaring type, e.g. in a subclass, where private
+	 * members of the declaring type are not inherited and so cannot be referred to by their simple name.
+	 */
+	private static boolean isUnqualifiedOutsideOf(ASTNode invocation, ITypeBinding declaringType) {
+		Expression receiver= Invocations.getExpression(invocation);
+		if (receiver != null && !(receiver instanceof ThisExpression)) {
+			return false;
+		}
+		for (ITypeBinding type= ASTNodes.getEnclosingType(invocation); type != null; type= type.getDeclaringClass()) {
+			if (type.getTypeDeclaration().isEqualTo(declaringType.getTypeDeclaration())) {
+				return false;
+			}
+		}
+		return true;
 	}
 }

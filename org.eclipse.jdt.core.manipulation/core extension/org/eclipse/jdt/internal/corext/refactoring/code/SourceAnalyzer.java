@@ -407,8 +407,15 @@ class SourceAnalyzer  {
 
 	private class AccessAnalyzer extends ASTVisitor {
 		public boolean accessesPrivate;
+		public boolean accessesPrivateMemberOfDeclaringType;
 		public boolean accessesProtected;
 		public boolean accessesPackagePrivate;
+		private final ITypeBinding fDeclaringType;
+
+		public AccessAnalyzer(ITypeBinding declaringType) {
+			fDeclaringType= declaringType;
+		}
+
 		@Override
 		public boolean visit(SimpleName node) {
 			IBinding binding= node.resolveBinding();
@@ -443,10 +450,24 @@ class SourceAnalyzer  {
 					}
 				}
 				accessesPrivate= accessesPrivate || isPrivate;
+				accessesPrivateMemberOfDeclaringType= accessesPrivateMemberOfDeclaringType || (isPrivate && isMemberOfDeclaringType(binding));
 				accessesProtected= accessesProtected || isProtected;
 				accessesPackagePrivate= accessesPackagePrivate || (!isPublic && !isPrivate && !isProtected);
 			}
 			return true;
+		}
+
+		// private members are not inherited, so a subclass cannot refer to them by their simple name
+		private boolean isMemberOfDeclaringType(IBinding binding) {
+			ITypeBinding owner= null;
+			if (binding instanceof IVariableBinding varBinding) {
+				owner= varBinding.getDeclaringClass();
+			} else if (binding instanceof IMethodBinding methodBinding) {
+				owner= methodBinding.getDeclaringClass();
+			} else if (binding instanceof ITypeBinding typeBinding) {
+				owner= typeBinding.getDeclaringClass();
+			}
+			return owner != null && fDeclaringType != null && owner.getTypeDeclaration().isEqualTo(fDeclaringType.getTypeDeclaration());
 		}
 	}
 
@@ -472,6 +493,7 @@ class SourceAnalyzer  {
 	private boolean fInterruptedExecutionFlow;
 
 	private boolean fAccessesPrivate;
+	private boolean fAccessesPrivateMemberOfDeclaringType;
 	private boolean fAccessesProtected;
 	private boolean fAccessesPackagePrivate;
 
@@ -514,9 +536,10 @@ class SourceAnalyzer  {
 			result.addFatalError(RefactoringCoreMessages.InlineMethodRefactoring_SourceAnalyzer_methoddeclaration_has_errors, JavaStatusContext.create(fTypeRoot));
 			return result;
 		}
-		AccessAnalyzer accessAnalyzer= new AccessAnalyzer();
+		AccessAnalyzer accessAnalyzer= new AccessAnalyzer(declarationBinding.getDeclaringClass());
 		fDeclaration.accept(accessAnalyzer);
 		fAccessesPrivate= accessAnalyzer.accessesPrivate;
+		fAccessesPrivateMemberOfDeclaringType= accessAnalyzer.accessesPrivateMemberOfDeclaringType;
 		fAccessesProtected= accessAnalyzer.accessesProtected;
 		fAccessesPackagePrivate= accessAnalyzer.accessesPackagePrivate;
 		ActivationAnalyzer analyzer= new ActivationAnalyzer();
@@ -641,6 +664,14 @@ class SourceAnalyzer  {
 
 	public boolean accessesPrivate() {
 		return fAccessesPrivate;
+	}
+
+	/**
+	 * @return whether the method body refers to a private field, method or member type that is
+	 *         declared in the method's declaring type
+	 */
+	public boolean accessesPrivateMemberOfDeclaringType() {
+		return fAccessesPrivateMemberOfDeclaringType;
 	}
 
 	public boolean accessesProtected() {
