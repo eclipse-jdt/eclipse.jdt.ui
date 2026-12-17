@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2000, 2025 IBM Corporation and others.
+ * Copyright (c) 2000, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -239,6 +239,12 @@ public class InlineMethodTests extends AbstractJunit4SelectionTestCase {
 
 	@Test
 	public void test_314407() throws Exception {
+		performInvalidTest();
+	}
+
+	@Test
+	public void testIssue3342() throws Exception {
+		// https://github.com/eclipse-jdt/eclipse.jdt.ui/issues/3342
 		performInvalidTest();
 	}
 
@@ -584,6 +590,18 @@ public class InlineMethodTests extends AbstractJunit4SelectionTestCase {
 
 	@Test
 	public void test_issue_3070_2() throws Exception {
+		performBugTest();
+	}
+
+	@Test
+	public void test_issue_3342_2() throws Exception {
+		// explicit receiver: the inlined body is qualified, so the private field stays accessible
+		performBugTest();
+	}
+
+	@Test
+	public void test_issue_3342_3() throws Exception {
+		// call site nested in the declaring type: the private field is found by its simple name
 		performBugTest();
 	}
 
