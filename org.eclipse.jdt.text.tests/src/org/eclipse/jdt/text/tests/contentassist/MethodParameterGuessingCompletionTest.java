@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2005, 2020 IBM Corporation and others.
+ * Copyright (c) 2005, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -65,5 +65,23 @@ public class MethodParameterGuessingCompletionTest extends AbstractCompletionTes
 	public void testOverwriteMethodWithParam2() throws Exception {
 		getJDTUIPrefs().setValue(PreferenceConstants.CODEASSIST_INSERT_COMPLETION, false);
 		assertMethodBodyProposal("fList.|bar", "add(int", "fList.add(|foo|, obj);");
+	}
+
+	@Test
+	public void testInsertParameterNamesPrefersVariableWithParameterName1() throws Exception {
+		// https://github.com/eclipse-jdt/eclipse.jdt.ui/issues/3323
+		getJDTUIPrefs().setValue(PreferenceConstants.CODEASSIST_GUESS_METHOD_ARGUMENTS, false);
+		addMembers("void example(double b) {}");
+		addLocalVariables("double b= 1; byte badArgumentNeverUseThis= 2;");
+		assertMethodBodyProposal("example", "example(", "example(|b|);");
+	}
+
+	@Test
+	public void testInsertParameterNamesPrefersVariableWithParameterName2() throws Exception {
+		// https://github.com/eclipse-jdt/eclipse.jdt.ui/issues/3323
+		getJDTUIPrefs().setValue(PreferenceConstants.CODEASSIST_GUESS_METHOD_ARGUMENTS, false);
+		addMembers("void example(float bb) {}");
+		addLocalVariables("float b= 1; float bb= 2; float bbb= 3;");
+		assertMethodBodyProposal("example", "example(", "example(|bb|);");
 	}
 }
