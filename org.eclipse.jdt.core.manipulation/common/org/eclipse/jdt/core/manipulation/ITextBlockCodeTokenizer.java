@@ -14,6 +14,7 @@
 package org.eclipse.jdt.core.manipulation;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Interface for tokenizing non-Java code in text blocks annotated with
@@ -36,9 +37,10 @@ public interface ITextBlockCodeTokenizer {
 	 * @param offset the offset relative to the start of the code string
 	 * @param length the length of the token
 	 * @param type the token type category, one of the {@link ITextBlockCodeTokenType} constants
+	 * @param data optional data for future usage
 	 * @since 1.27
 	 */
-	record CodeToken(int offset, int length, int type) {}
+	record CodeToken(int offset, int length, int type, Optional<Object> data) {}
 
 	/**
 	 * Tokenizes the given source code for the specified language and returns
