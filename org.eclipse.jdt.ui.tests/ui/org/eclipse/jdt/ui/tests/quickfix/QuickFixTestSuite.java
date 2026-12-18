@@ -27,6 +27,7 @@ import org.junit.platform.suite.api.Suite;
 	QuickFixTest1d8.class,
 	QuickFixTest14.class,
 	QuickFixTest15.class,
+	QuickFixTest16.class,
 	QuickFixTest17.class,
 	QuickFixTest22.class,
 	SerialVersionQuickFixTest.class,
