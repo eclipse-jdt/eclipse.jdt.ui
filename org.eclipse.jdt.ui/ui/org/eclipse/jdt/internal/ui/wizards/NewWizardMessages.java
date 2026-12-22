@@ -146,6 +146,7 @@ public final class NewWizardMessages extends NLS {
 	public static String NewTypeWizardPage_modifiers_static;
 	public static String NewTypeWizardPage_modifiers_sealed;
 	public static String NewTypeWizardPage_modifiers_non_sealed;
+	public static String NewTypeWizardPage_modifiers_value;
 	public static String NewTypeWizardPage_none_label;
 	public static String NewTypeWizardPage_addcomment_label;
 	public static String NewTypeWizardPage_addcomment_description;
@@ -174,6 +175,7 @@ public final class NewWizardMessages extends NLS {
 	public static String NewTypeWizardPage_error_interface_SealedSuperInterfaceInDifferentModule;
 	public static String NewTypeWizardPage_error_interface_SealedSuperInterfaceInDifferentPackage;
 	public static String NewTypeWizardPage_error_interface_SealedSuperInterfaceInDifferentProject;
+	public static String NewTypeWizardPage_error_ModifiersValueAndAbstract;
 	public static String NewTypeWizardPage_configure_templates_message;
 	public static String NewTypeWizardPage_configure_templates_title;
 	public static String NewTypeWizardPage_SuperClassDialog_title;
