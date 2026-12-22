@@ -111,6 +111,7 @@ import org.eclipse.jdt.core.dom.AbstractTypeDeclaration;
 import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.ITypeBinding;
 import org.eclipse.jdt.core.dom.ImportDeclaration;
+import org.eclipse.jdt.core.dom.Modifier;
 import org.eclipse.jdt.core.dom.Type;
 import org.eclipse.jdt.core.dom.TypeDeclaration;
 import org.eclipse.jdt.core.dom.rewrite.ASTRewrite;
@@ -327,6 +328,8 @@ public abstract class NewTypeWizardPage extends NewContainerWizardPage {
 	private int F_NON_SEALED = Flags.AccNonSealed;
 	/** Sealed access Flag. */
 	private int F_SEALED = Flags.AccSealed;
+	/** Value modifier flag. */
+	private int F_VALUE = Modifier.VALUE;
 
 	private final static String PAGE_NAME= "NewTypeWizardPage"; //$NON-NLS-1$
 
@@ -435,6 +438,7 @@ public abstract class NewTypeWizardPage extends NewContainerWizardPage {
 	private SelectionButtonDialogFieldGroup fSealedMdfButtons;
 
 	private boolean fIsSealedSupported;
+	private boolean fIsValueSupported;
 	private boolean fResetSuperClass= true;
 	/**
 	 * @noreference This field is not intended to be referenced by clients.
@@ -478,7 +482,7 @@ public abstract class NewTypeWizardPage extends NewContainerWizardPage {
 	private TypeFieldsAdapter fTypeFieldAdapter;
 
 	private static final int PUBLIC_INDEX= 0, DEFAULT_INDEX= 1, PRIVATE_INDEX= 2, PROTECTED_INDEX= 3;
-	private static final int ABSTRACT_INDEX= 0, FINAL_INDEX= 1, STATIC_INDEX= 2, ENUM_ANNOT_STATIC_INDEX= 1;
+	private static final int ABSTRACT_INDEX= 0, FINAL_INDEX= 1, STATIC_INDEX= 2, ENUM_ANNOT_STATIC_INDEX= 1, VALUE_INDEX = 3;
 	private static final int SEALED_FINAL_INDEX= 3, SEALED_INDEX= 1, NON_SEALED_INDEX= 2;
 
 	private int fTypeKind;
@@ -597,7 +601,8 @@ public abstract class NewTypeWizardPage extends NewContainerWizardPage {
 			buttonNames2= new String[] {
 				NewWizardMessages.NewTypeWizardPage_modifiers_abstract,
 				NewWizardMessages.NewTypeWizardPage_modifiers_final,
-				NewWizardMessages.NewTypeWizardPage_modifiers_static
+				NewWizardMessages.NewTypeWizardPage_modifiers_static,
+				NewWizardMessages.NewTypeWizardPage_modifiers_value
 			};
 		} else {
 		    if (fTypeKind == ENUM_TYPE || fTypeKind == ANNOTATION_TYPE) {
@@ -715,6 +720,7 @@ public abstract class NewTypeWizardPage extends NewContainerWizardPage {
 		if (elem != null) {
 			project= elem.getJavaProject();
 			setIsNonSealedSupported(project);
+			setIsValueSupported(project);
 			pack= (IPackageFragment) elem.getAncestor(IJavaElement.PACKAGE_FRAGMENT);
 			if (pack == null && project != null) {
 				pack= getPackage(project);
@@ -1494,6 +1500,7 @@ public abstract class NewTypeWizardPage extends NewContainerWizardPage {
 		updateEnableState();
 		if (fCurrPackage != null) {
 			setIsNonSealedSupported(fCurrPackage.getJavaProject());
+			setIsValueSupported(fCurrPackage.getJavaProject());
 		}
 	}
 
@@ -1605,6 +1612,9 @@ public abstract class NewTypeWizardPage extends NewContainerWizardPage {
 		if (fOtherMdfButtons.isSelected(STATIC_INDEX)) {
 			mdf+= F_STATIC;
 		}
+		if (fIsValueSupported && fOtherMdfButtons.isSelected(VALUE_INDEX)) {
+			mdf+= F_VALUE;
+		}
 		if (fSealedMdfButtons != null) {
 			if (fSealedMdfButtons.isSelected(SEALED_FINAL_INDEX)) {
 				mdf+= F_FINAL;
@@ -1651,6 +1661,9 @@ public abstract class NewTypeWizardPage extends NewContainerWizardPage {
 		if (Flags.isStatic(modifiers)) {
 			fOtherMdfButtons.setSelection(STATIC_INDEX, true);
 		}
+		if (fIsValueSupported && (modifiers & F_VALUE) != 0) {
+			fOtherMdfButtons.setSelection(VALUE_INDEX, true);
+		}
 		if (fSealedMdfButtons != null) {
 			if (Flags.isSealed(modifiers)) {
 				fSealedMdfButtons.setSelection(SEALED_INDEX, true);
@@ -1660,6 +1673,8 @@ public abstract class NewTypeWizardPage extends NewContainerWizardPage {
 			}
 			fSealedModifierStatus= sealedModifiersChanged();
 		}
+
+		fModifierStatus= modifiersChanged();
 
 		fAccMdfButtons.setEnabled(canBeModified);
 		fOtherMdfButtons.setEnabled(canBeModified);
@@ -2575,6 +2590,9 @@ public abstract class NewTypeWizardPage extends NewContainerWizardPage {
 		if (Flags.isFinal(modifiers) && Flags.isAbstract(modifiers)) {
 			status.setError(NewWizardMessages.NewTypeWizardPage_error_ModifiersFinalAndAbstract);
 		}
+		if ((modifiers & F_VALUE) != 0 && Flags.isAbstract(modifiers)) {
+			status.setError(NewWizardMessages.NewTypeWizardPage_error_ModifiersValueAndAbstract);
+		}
 		return status;
 	}
 
@@ -3129,6 +3147,12 @@ public abstract class NewTypeWizardPage extends NewContainerWizardPage {
 
 		int modifiers= getModifiers();
 		buf.append(Flags.toString(modifiers));
+		if ((modifiers & F_VALUE) != 0) {
+			if (buf.length() > 0) {
+				buf.append(' ');
+			}
+			buf.append("value"); //$NON-NLS-1$
+		}
 		if (modifiers != 0) {
 			buf.append(' ');
 		}
@@ -3556,6 +3580,10 @@ public abstract class NewTypeWizardPage extends NewContainerWizardPage {
 		initOtherButtons();
 	}
 
+	private void setIsValueSupported(IJavaProject project) {
+		fIsValueSupported= (project != null && JavaModelUtil.is28OrHigher(project));
+	}
+
 	/**
 	 * @return the error status based on super class
 	 * @since 3.25
@@ -3594,5 +3622,13 @@ public abstract class NewTypeWizardPage extends NewContainerWizardPage {
 	 */
 	public IStatus getSealedModifierStatus() {
 		return this.fSealedModifierStatus;
+	}
+
+	/**
+	 * @return the error status based on modifiers
+	 * @since 3.40
+	 */
+	public IStatus getModifierStatus() {
+		return this.fModifierStatus;
 	}
 }
