@@ -266,8 +266,9 @@ public class TypeHierarchyTest {
 
 		allTypes= hierarchy.getAllTypes();
 
-		// update after close: hierarchy changed because of reconcile delta from closeAllEditors
+		// no update after close: discarding the unsaved working copy reverts B to 'extends pack1.A',
+		// i.e. to the super types the hierarchy was computed with, so the hierarchy is still valid
 		assertEquals("Should contain 3 types, contains: " + allTypes.length, 3, allTypes.length);
-		assertEquals("Update count should be 1, is: " + updateCount[0], 1, updateCount[0]);
+		assertEquals("Update count should be 0, is: " + updateCount[0], 0, updateCount[0]);
 	}
 }
