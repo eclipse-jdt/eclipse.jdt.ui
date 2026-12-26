@@ -9947,6 +9947,126 @@ public class LocalCorrectionsQuickFixTest extends QuickFixTest {
 	}
 
 	@Test
+	public void testRemoveDeadCodeKeepsSwitchLocalUsedInLaterCase() throws Exception {
+		Hashtable<String, String> options= JavaCore.getOptions();
+		options.put(JavaCore.COMPILER_PB_DEAD_CODE, JavaCore.WARNING);
+		JavaCore.setOptions(options);
+
+		IPackageFragment pack1= fSourceFolder.createPackageFragment("test1", false, null);
+		String str= """
+			package test1;
+			public class E {
+			    public String foo(int x) {
+			        String result = "";
+			        switch (x) {
+			        case 1:
+			            if (true)
+			                break;
+			            int i = 1, j = 2;
+			        default:
+			            i = 2;
+			            result += i;
+			        }
+			        return result;
+			    }
+			}
+			""";
+		ICompilationUnit cu= pack1.createCompilationUnit("E.java", str, false, null);
+
+		CompilationUnit astRoot= getASTRoot(cu);
+		ArrayList<IJavaCompletionProposal> proposals= collectCorrections(cu, astRoot);
+		assertCorrectLabels(proposals);
+
+		CUCorrectionProposal proposal= null;
+		for (IJavaCompletionProposal p : proposals) {
+			if (p instanceof CUCorrectionProposal cuProposal && cuProposal.getName().startsWith("Remove")) {
+				proposal= cuProposal;
+				break;
+			}
+		}
+		assertTrue("Expected a 'Remove' proposal", proposal != null);
+		String preview= getPreviewContent(proposal);
+
+		String expected= """
+			package test1;
+			public class E {
+			    public String foo(int x) {
+			        String result = "";
+			        switch (x) {
+			        case 1:
+			                int i;
+			                break;
+			            default:
+			            i = 2;
+			            result += i;
+			        }
+			        return result;
+			    }
+			}
+			""";
+		assertEqualString(preview, expected);
+	}
+
+	@Test
+	public void testRemoveDeadCodeSwitchLocalHidingFieldFallsBackToPlainRemoval() throws Exception {
+		Hashtable<String, String> options= JavaCore.getOptions();
+		options.put(JavaCore.COMPILER_PB_DEAD_CODE, JavaCore.WARNING);
+		JavaCore.setOptions(options);
+
+		IPackageFragment pack1= fSourceFolder.createPackageFragment("test1", false, null);
+		String str= """
+			package test1;
+			public class E {
+			    int i;
+			    public void foo(int x) {
+			        switch (x) {
+			        case 1:
+			            if (true) {
+			                i = 1;
+			                break;
+			            }
+			            int i = 2;
+			        default:
+			            i = 3;
+			        }
+			    }
+			}
+			""";
+		ICompilationUnit cu= pack1.createCompilationUnit("E.java", str, false, null);
+
+		CompilationUnit astRoot= getASTRoot(cu);
+		ArrayList<IJavaCompletionProposal> proposals= collectCorrections(cu, astRoot);
+		assertCorrectLabels(proposals);
+
+		CUCorrectionProposal proposal= null;
+		for (IJavaCompletionProposal p : proposals) {
+			if (p instanceof CUCorrectionProposal cuProposal && cuProposal.getName().startsWith("Remove")) {
+				proposal= cuProposal;
+				break;
+			}
+		}
+		assertTrue("Expected a 'Remove' proposal even when the kept local would shadow the field", proposal != null);
+		String preview= getPreviewContent(proposal);
+
+		String expected= """
+			package test1;
+			public class E {
+			    int i;
+			    public void foo(int x) {
+			        switch (x) {
+			        case 1:
+			                i = 1;
+			                break;
+			            default:
+			            i = 3;
+			        }
+			    }
+			}
+			""";
+		assertEqualString(preview, expected);
+	}
+
+	@Test
 	public void testUnusedObjectAllocation1() throws Exception {
 		Hashtable<String, String> options= JavaCore.getOptions();
 		options.put(JavaCore.COMPILER_PB_UNUSED_OBJECT_ALLOCATION, JavaCore.WARNING);
