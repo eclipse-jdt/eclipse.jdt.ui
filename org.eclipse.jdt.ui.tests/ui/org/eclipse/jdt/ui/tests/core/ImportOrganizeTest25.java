@@ -20,6 +20,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Hashtable;
 import java.util.List;
@@ -48,6 +49,7 @@ import org.eclipse.jface.text.Document;
 
 import org.eclipse.ltk.core.refactoring.Change;
 import org.eclipse.ltk.core.refactoring.CheckConditionsOperation;
+import org.eclipse.ltk.core.refactoring.CompositeChange;
 import org.eclipse.ltk.core.refactoring.CreateChangeOperation;
 import org.eclipse.ltk.core.refactoring.PerformChangeOperation;
 import org.eclipse.ltk.core.refactoring.RefactoringCore;
@@ -73,6 +75,7 @@ import org.eclipse.jdt.core.search.TypeNameMatch;
 import org.eclipse.jdt.internal.corext.util.JavaModelUtil;
 import org.eclipse.jdt.internal.corext.fix.CleanUpConstants;
 import org.eclipse.jdt.internal.corext.fix.CleanUpRefactoring;
+import org.eclipse.jdt.internal.corext.fix.CoordinatedCleanUpChange;
 
 import org.eclipse.jdt.ui.JavaUI;
 import org.eclipse.jdt.ui.PreferenceConstants;
@@ -80,6 +83,7 @@ import org.eclipse.jdt.ui.cleanup.CleanUpOptions;
 import org.eclipse.jdt.ui.tests.core.rules.Java25ProjectTestSetup;
 
 import org.eclipse.jdt.internal.ui.fix.ImportsCleanUp;
+import org.eclipse.jdt.internal.ui.fix.AbstractCleanUp;
 
 public class ImportOrganizeTest25 extends CoreTests {
 	@Rule
@@ -722,6 +726,134 @@ public class ImportOrganizeTest25 extends CoreTests {
 		assertImports(test.source(), new String[] { "dep.One" });
 		assertImports(second, new String[] { "alternative.One" });
 		assertModuleRequires(test.module(), "alternative", "dependency");
+	}
+
+	@Test
+	public void testGeneratedModuleChangeJoinsSourceOnlyPreviewAndUndoesEveryFile() throws Exception {
+		ModuleImportTest test= createModuleImportTest("module client {\n}\n", "", "One one;");
+		String source= test.source().getSource();
+		String module= test.module().getSource();
+		CompositeChange root= createCoordinatedImports(List.of(test.source()), List.of(test.source()));
+		assertEquals(1, root.getChildren().length);
+		CoordinatedCleanUpChange atomic= (CoordinatedCleanUpChange) root.getChildren()[0];
+		assertEquals(List.of(test.source(), test.module()), atomic.getCompilationUnits());
+		assertEquals(List.of(test.source(), test.module()), Arrays.stream(atomic.getChanges())
+				.map(change -> change.getAdapter(ICompilationUnit.class))
+				.toList());
+		assertEquals(2, atomic.getChanges().length);
+		atomic.setEnabled(false);
+		for (Change child : atomic.getChanges()) {
+			assertFalse(child.isEnabled());
+		}
+		atomic.setEnabled(true);
+		atomic.initializeValidationData(new NullProgressMonitor());
+		assertFalse(atomic.isValid(new NullProgressMonitor()).hasError());
+		Change undo= atomic.perform(new NullProgressMonitor());
+		assertImports(test.source(), new String[] { "dep.One" });
+		assertModuleRequires(test.module(), "dependency");
+		undo.perform(new NullProgressMonitor());
+		undo.dispose();
+		assertEquals(source, test.source().getSource());
+		assertEquals(module, test.module().getSource());
+	}
+
+	@Test
+	public void testSharedDescriptorConnectsCandidatesAndContributorsButNotIndependentImports() throws Exception {
+		ModuleImportTest test= createModuleImportTest("module client {\n}\n", "", "One one;");
+		IPackageFragment pack= (IPackageFragment) test.source().getParent();
+		ICompilationUnit second= pack.createCompilationUnit("Second.java", "package client;\npublic class Second { One one; }\n", false, null);
+		ICompilationUnit contributor= pack.createCompilationUnit("Third.java", "package client;\npublic class Third { One one; }\n", false, null);
+		ICompilationUnit independent= pack.createCompilationUnit("Independent.java", "package client;\npublic class Independent { List<String> values; }\n", false, null);
+		List<ICompilationUnit> selected= List.of(test.source(), second, contributor, independent);
+		Map<ICompilationUnit, String> original= new HashMap<>();
+		for (ICompilationUnit unit : List.of(test.source(), second, contributor, independent, test.module())) {
+			original.put(unit, unit.getSource());
+		}
+		CompositeChange root= createCoordinatedImports(selected, List.of(test.source(), second));
+		assertEquals(2, root.getChildren().length);
+		CoordinatedCleanUpChange atomic= (CoordinatedCleanUpChange) root.getChildren()[0];
+		assertEquals(2, atomic.getCandidateIds().size());
+		assertEquals(List.of(test.source(), test.module(), second, contributor), atomic.getCompilationUnits());
+		assertEquals(atomic.getCompilationUnits(), Arrays.stream(atomic.getChanges())
+				.map(change -> change.getAdapter(ICompilationUnit.class)).toList());
+		assertEquals(4, atomic.getChanges().length);
+		Change independentChange= root.getChildren()[1];
+		assertEquals(independent, independentChange.getAdapter(ICompilationUnit.class));
+		atomic.setEnabled(false);
+		assertTrue(independentChange.isEnabled());
+		root.initializeValidationData(new NullProgressMonitor());
+		Change independentUndo= root.perform(new NullProgressMonitor());
+		assertImports(independent, new String[] { "java.util.List" });
+		for (ICompilationUnit unit : atomic.getCompilationUnits()) {
+			assertEquals(original.get(unit), unit.getSource());
+		}
+		independentUndo.perform(new NullProgressMonitor());
+		independentUndo.dispose();
+		root.dispose();
+
+		root= createCoordinatedImports(selected, List.of(test.source(), second));
+		root.initializeValidationData(new NullProgressMonitor());
+		Change undo= root.perform(new NullProgressMonitor());
+		for (ICompilationUnit unit : List.of(test.source(), second, contributor)) {
+			assertImports(unit, new String[] { "dep.One" });
+		}
+		assertModuleRequires(test.module(), "dependency");
+		undo.perform(new NullProgressMonitor());
+		undo.dispose();
+		for (Map.Entry<ICompilationUnit, String> entry : original.entrySet()) {
+			assertEquals(entry.getValue(), entry.getKey().getSource());
+		}
+	}
+
+	@Test
+	public void testExistingModuleEditsAndUnchangedSourceRemainCoordinated() throws Exception {
+		ModuleImportTest test= createModuleImportTest("module client {\n\tuses One;\n}\n", "\nimport dep.One;\n", "One one;");
+		String source= test.source().getSource();
+		String module= test.module().getSource();
+		CompositeChange root= createCoordinatedImports(List.of(test.source(), test.module()), List.of(test.source()));
+		assertEquals(1, root.getChildren().length);
+		CoordinatedCleanUpChange atomic= (CoordinatedCleanUpChange) root.getChildren()[0];
+		assertTrue(atomic.getCompilationUnits().contains(test.module()));
+		root.initializeValidationData(new NullProgressMonitor());
+		Change undo= root.perform(new NullProgressMonitor());
+		assertEquals(source, test.source().getSource());
+		assertImports(test.source(), new String[] { "dep.One" });
+		assertImports(test.module(), new String[] { "dep.One" });
+		assertModuleRequires(test.module(), "dependency");
+		assertTrue(test.module().getSource().contains("uses One;"));
+		undo.perform(new NullProgressMonitor());
+		undo.dispose();
+		assertEquals(source, test.source().getSource());
+		assertEquals(module, test.module().getSource());
+	}
+
+	private static CompositeChange createCoordinatedImports(List<ICompilationUnit> units,
+			List<ICompilationUnit> candidates) throws Exception {
+		CleanUpRefactoring refactoring= new CleanUpRefactoring();
+		for (ICompilationUnit unit : units) {
+			refactoring.addCompilationUnit(unit);
+		}
+		refactoring.addCleanUp(new SourceOnlyPreviewCleanUp(candidates));
+		refactoring.addCleanUp(new ImportsCleanUp(Map.of(CleanUpConstants.ORGANIZE_IMPORTS, CleanUpOptions.TRUE)));
+		RefactoringStatus status= refactoring.checkAllConditions(new NullProgressMonitor());
+		assertFalse(status.toString(), status.hasError());
+		return (CompositeChange) refactoring.createChange(null);
+	}
+
+	public static final class SourceOnlyPreviewCleanUp extends AbstractCleanUp {
+		private final List<ICompilationUnit> candidates;
+
+		SourceOnlyPreviewCleanUp(List<ICompilationUnit> candidates) {
+			this.candidates= candidates;
+		}
+
+		public List<Map<String, ?>> getCoordinatedCleanUpPreview(IJavaProject project) {
+			for (ICompilationUnit unit : candidates) {
+				assertEquals(project, unit.getJavaProject());
+			}
+			return candidates.stream().<Map<String, ?>>map(unit -> Map.of(
+					"id", unit.getElementName(), "compilationUnits", List.of(unit))).toList();
+		}
 	}
 
 	private static Change organizeSelection(ICompilationUnit... units) throws Exception {

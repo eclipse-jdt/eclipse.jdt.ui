@@ -15,6 +15,7 @@
 package org.eclipse.jdt.internal.ui.fix;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -22,10 +23,14 @@ import java.util.Map;
 import java.util.Set;
 
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.IProgressMonitor;
+
+import org.eclipse.ltk.core.refactoring.RefactoringStatus;
 
 import org.eclipse.text.edits.TextEditGroup;
 
 import org.eclipse.jdt.core.ICompilationUnit;
+import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.jdt.core.dom.AST;
 import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.ASTVisitor;
@@ -75,6 +80,9 @@ public class StaticInnerClassCleanUpCore extends AbstractMultiFix {
 
 	private static final String JUPITER_NESTED= "org.junit.jupiter.api.Nested"; //$NON-NLS-1$
 
+	private IJavaProject fExpandedProject;
+	private StaticInnerClassCleanUpScope fScope;
+
 	public StaticInnerClassCleanUpCore() {
 		this(Collections.emptyMap());
 	}
@@ -122,7 +130,61 @@ public class StaticInnerClassCleanUpCore extends AbstractMultiFix {
 			return null;
 		}
 
-		final List<CompilationUnitRewriteOperation> rewriteOperations= new ArrayList<>();
+		List<StaticInnerClassOperation> localOperations= findOperations(unit);
+		List<CompilationUnitRewriteOperation> rewriteOperations= fScope == null
+				? new ArrayList<>(localOperations) : fScope.getOperations(unit, localOperations);
+		if (rewriteOperations.isEmpty()) {
+			return null;
+		}
+		return new CompilationUnitRewriteOperationsFixCore(MultiFixMessages.StaticInnerClassCleanUp_description, unit,
+				rewriteOperations.toArray(new CompilationUnitRewriteOperation[0]));
+	}
+
+	/**
+	 * Discovers source clients before the interactive cleanup fixes its scope. Save
+	 * actions do not call this hook and retain the compilation-unit-local cleanup.
+	 */
+	public Collection<ICompilationUnit> expandCleanUpScope(IJavaProject project, Collection<ICompilationUnit> compilationUnits, IProgressMonitor monitor) throws CoreException {
+		fScope= null;
+		fExpandedProject= null;
+		if (!isEnabled(CleanUpConstants.STATIC_INNER_CLASS)) {
+			return List.of();
+		}
+		Collection<ICompilationUnit> result= StaticInnerClassCleanUpScope.create(project, compilationUnits, monitor).getCompilationUnits();
+		fExpandedProject= project;
+		return result;
+	}
+
+	@Override
+	public RefactoringStatus checkPreConditions(IJavaProject project, ICompilationUnit[] compilationUnits, IProgressMonitor monitor) throws CoreException {
+		boolean expanded= project.equals(fExpandedProject);
+		fExpandedProject= null;
+		fScope= null;
+		if (expanded && isEnabled(CleanUpConstants.STATIC_INNER_CLASS)) {
+			fScope= StaticInnerClassCleanUpScope.create(project, List.of(compilationUnits), monitor);
+			if (!List.of(compilationUnits).stream().map(ICompilationUnit::getPrimary).toList().containsAll(fScope.getCompilationUnits())) {
+				return RefactoringStatus.createFatalErrorStatus(MultiFixMessages.StaticInnerClassCleanUp_changedSource);
+			}
+		}
+		return super.checkPreConditions(project, compilationUnits, monitor);
+	}
+
+	/**
+	 * Keeps the declaration and its source clients in one preview selection.
+	 */
+	public Collection<Map<String, Object>> getCoordinatedCleanUpPreview(IJavaProject project) throws CoreException {
+		return fScope == null ? List.of() : fScope.getPreview(project);
+	}
+
+	@Override
+	public RefactoringStatus checkPostConditions(IProgressMonitor monitor) throws CoreException {
+		fExpandedProject= null;
+		fScope= null;
+		return super.checkPostConditions(monitor);
+	}
+
+	static List<StaticInnerClassOperation> findOperations(CompilationUnit unit) {
+		final List<StaticInnerClassOperation> rewriteOperations= new ArrayList<>();
 
 		unit.accept(new ASTVisitor() {
 			class TopLevelClassMemberVisitor extends InterruptibleVisitor {
@@ -236,7 +298,8 @@ public class StaticInnerClassCleanUpCore extends AbstractMultiFix {
 
 				@Override
 				public boolean visit(final ClassInstanceCreation node) {
-					if (innerClass.getErasure().isEqualTo(node.getType().resolveBinding().getErasure())
+					ITypeBinding typeBinding= node.getType().resolveBinding();
+					if (typeBinding != null && innerClass.getErasure().isEqualTo(typeBinding.getErasure())
 							&& node.getExpression() != null) {
 						dynamicClassInstanceCreations.add(node);
 					}
@@ -246,7 +309,8 @@ public class StaticInnerClassCleanUpCore extends AbstractMultiFix {
 
 				@Override
 				public boolean visit(final TypeDeclaration node) {
-					return !innerClass.getErasure().isEqualTo(node.resolveBinding().getErasure());
+					ITypeBinding typeBinding= node.resolveBinding();
+					return typeBinding != null && !innerClass.getErasure().isEqualTo(typeBinding.getErasure());
 				}
 			}
 
@@ -338,12 +402,7 @@ public class StaticInnerClassCleanUpCore extends AbstractMultiFix {
 			}
 		});
 
-		if (rewriteOperations.isEmpty()) {
-			return null;
-		}
-
-		return new CompilationUnitRewriteOperationsFixCore(MultiFixMessages.StaticInnerClassCleanUp_description, unit,
-				rewriteOperations.toArray(new CompilationUnitRewriteOperation[0]));
+		return rewriteOperations;
 	}
 
 	@Override
@@ -356,9 +415,9 @@ public class StaticInnerClassCleanUpCore extends AbstractMultiFix {
 		return null;
 	}
 
-	private static class StaticInnerClassOperation extends CompilationUnitRewriteOperation {
-		private final TypeDeclaration visited;
-		private final List<ClassInstanceCreation> dynamicClassInstanceCreations;
+	static class StaticInnerClassOperation extends CompilationUnitRewriteOperation {
+		final TypeDeclaration visited;
+		final List<ClassInstanceCreation> dynamicClassInstanceCreations;
 
 		public StaticInnerClassOperation(final TypeDeclaration visited, final List<ClassInstanceCreation> dynamicClassInstanceCreations) {
 			this.visited= visited;

@@ -19,8 +19,13 @@ import org.junit.platform.suite.api.Suite;
 
 @Suite
 @SelectClasses({
+	CoordinatedCleanUpChangeTest.class,
+	CoordinatedCleanUpPreviewViewerTest.class,
+	CoordinatedCleanUpPreviewTest.class,
+	StaticInnerClassMultifileCleanUpTest.class,
 	CleanUpStressTest.class,
 	CleanUpTest.class,
+	CleanUpCategoryPreservationTest.class,
 	CleanUpTest1d4.class,
 	CleanUpTest1d5.class,
 	CleanUpTest1d6.class,
@@ -39,6 +44,7 @@ import org.junit.platform.suite.api.Suite;
 	CleanUpAnnotationTest.class,
 	SaveParticipantTest.class,
 	CleanUpActionTest.class,
+	MultiFileCleanUpScopeExpansionTest.class,
 	NullAnnotationsCleanUpTest1d8.class
 })
 public class CleanUpTestCaseSuite {
