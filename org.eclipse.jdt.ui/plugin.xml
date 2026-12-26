@@ -533,6 +533,18 @@
 		</command>
 	</extension>
 
+	<!-- command to create a file with a fixed name in the selected package, without a wizard; shown in the 'New' submenu by NewWizardsActionGroup -->
+	<extension
+		point="org.eclipse.ui.commands">
+		<command
+			categoryId="org.eclipse.ui.category.file"
+			defaultHandler="org.eclipse.jdt.internal.ui.commands.CreatePackageInfoHandler"
+			description="%command.createPackageInfo.desc"
+			id="org.eclipse.jdt.ui.commands.createFixedNameFile"
+			name="%command.createPackageInfo.name">
+		</command>
+	</extension>
+
    <!-- Note: Do not change the sequence of those hover contributions -->
    <extension
          point="org.eclipse.jdt.ui.javaEditorTextHovers">
