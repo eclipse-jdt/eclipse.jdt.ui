@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2000, 2025 IBM Corporation and others.
+ * Copyright (c) 2000, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -970,7 +970,7 @@ public class SourceProvider {
 		return false;
 	}
 
-	public RefactoringStatus checkAccessCompatible(ASTNode targetNode) throws JavaModelException {
+	public RefactoringStatus checkAccessCompatible(ASTNode targetNode, ASTNode call) throws JavaModelException {
 		RefactoringStatus result= new RefactoringStatus();
 		if (fAnalyzer.onlyAccessesPublic()) {
 			return result;
@@ -989,6 +989,9 @@ public class SourceProvider {
 				ITypeBinding declTypeNodeBinding= declTypeNode.resolveBinding();
 				if (typeNodeBinding != null && declTypeNodeBinding != null) {
 					if (typeNodeBinding.isEqualTo(declTypeNodeBinding)) {
+						if (losesAccessToPrivateMember(call, declBinding.getDeclaringClass())) {
+							result.addFatalError(RefactoringCoreMessages.InlineMethodRefactoring_SourceAnalyzer_methoddeclaration_accesses_private, JavaStatusContext.create(fTypeRoot));
+						}
 						return result;
 					}
 				}
@@ -1022,5 +1025,49 @@ public class SourceProvider {
 			}
 		}
 		return result;
+	}
+
+	/*
+	 * Whether the inlined body refers to a private member of the declaring type that cannot be
+	 * accessed at the call site, e.g. because the access goes through a subclass, which does not
+	 * inherit private members.
+	 */
+	private boolean losesAccessToPrivateMember(ASTNode invocation, ITypeBinding declaringType) {
+		List<IBinding> members= fAnalyzer.getUnqualifiedPrivateMembers();
+		if (members.isEmpty()) {
+			return false;
+		}
+		ITypeBinding declaration= declaringType.getTypeDeclaration();
+		boolean nested= false;
+		ITypeBinding accessType= null; // the type on which an instance member is accessed
+		for (ITypeBinding type= ASTNodes.getEnclosingType(invocation); type != null; type= type.getDeclaringClass()) {
+			if (accessType == null && Bindings.isSuperType(declaration, type.getTypeDeclaration(), false)) {
+				accessType= type;
+			}
+			nested|= type.getTypeDeclaration().isEqualTo(declaration);
+		}
+		Expression receiver= Invocations.getExpression(invocation);
+		if (receiver != null) {
+			accessType= receiver.resolveTypeBinding();
+		}
+		boolean onDeclaringType= accessType != null && accessType.getTypeDeclaration().isEqualTo(declaration);
+		boolean isTypeReceiver= receiver instanceof Name name && name.resolveBinding() instanceof ITypeBinding;
+		for (IBinding member : members) {
+			boolean accessible;
+			if (member instanceof ITypeBinding) {
+				accessible= nested;
+			} else if (!Modifier.isStatic(member.getModifiers())) {
+				accessible= onDeclaringType;
+			} else if (receiver == null) {
+				accessible= nested;
+			} else {
+				// qualified with the declaring type, unless the receiver is a type itself
+				accessible= !isTypeReceiver || onDeclaringType;
+			}
+			if (!accessible) {
+				return true;
+			}
+		}
+		return false;
 	}
 }
