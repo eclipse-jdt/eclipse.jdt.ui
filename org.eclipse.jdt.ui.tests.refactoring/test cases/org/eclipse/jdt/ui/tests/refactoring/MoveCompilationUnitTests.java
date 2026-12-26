@@ -99,4 +99,24 @@ public class MoveCompilationUnitTests extends GenericRefactoringTest {
 		assertEqualLines("move ", output, expectedOutput);
 	}
 
+	@Test
+	public void test_Issue3374() throws Exception {
+		// annotated simple references in the moved type's old package need a new import
+		ICompilationUnit[] cus= createCUs(new String[] { "p1.Moved", "p1.User" });
+		doExecuteRefactoring(cus[0], "p2");
+		String output= cus[1].getSource();
+		String expectedOutput= getFileContents(getOutputTestFileName("User"));
+		assertEqualLines("move ", expectedOutput, output);
+	}
+
+	@Test
+	public void test_Issue3374_defaultPackage() throws Exception {
+		IPackageFragment defaultPackage= getRoot().getPackageFragment("");
+		ICompilationUnit moved= createCUfromTestFile(defaultPackage, "Moved");
+		ICompilationUnit user= createCUfromTestFile(defaultPackage, "User");
+		doExecuteRefactoring(moved, "p2");
+		String expectedOutput= getFileContents(getOutputTestFileName("User"));
+		assertEqualLines("move ", expectedOutput, user.getSource());
+	}
+
 }
