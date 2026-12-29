@@ -165,24 +165,28 @@ public class ConstantsForSystemPropertiesCleanUpCore extends AbstractCleanUp {
 		} else {
 			sb.append("String fs = System.getProperty(\"file.separator\");\n"); //$NON-NLS-1$
 		}
+		sb.append("\n"); //$NON-NLS-1$
 
 		if (isEnabled && computeFixSet.contains(UpdateProperty.PATH_SEPARATOR)) {
 			sb.append("String ps = File.pathSeparator;\n"); //$NON-NLS-1$
 		} else {
 			sb.append("String ps = System.getProperty(\"path.separator\");\n"); //$NON-NLS-1$
 		}
+		sb.append("\n"); //$NON-NLS-1$
 
 		if (isEnabled && computeFixSet.contains(UpdateProperty.LINE_SEPARATOR)) {
 			sb.append("String ls = System.lineSeparator();\n"); //$NON-NLS-1$
 		} else {
 			sb.append("String ls = System.getProperty(\"line.separator\");\n"); //$NON-NLS-1$
 		}
+		sb.append("\n"); //$NON-NLS-1$
 
 		if (isEnabled && computeFixSet.contains(UpdateProperty.FILE_ENCODING)) {
 			sb.append("String fe = Charset.defaultCharset().displayName();\n"); //$NON-NLS-1$
 		} else {
 			sb.append("String fe = System.getProperty(\"file.encoding\");\n"); //$NON-NLS-1$
 		}
+		sb.append("\n"); //$NON-NLS-1$
 
 		if (isEnabled && computeFixSet.contains(UpdateProperty.BOOLEAN_PROPERTY)) {
 			sb.append("Boolean b = Boolean.getBoolean(\"arbitrarykey\");\n"); //$NON-NLS-1$
@@ -231,12 +235,14 @@ public class ConstantsForSystemPropertiesCleanUpCore extends AbstractCleanUp {
 		} else {
 			sb.append("Long l3 = Long.parseLong(System.getProperty(\"arbitrarykey\" ,\"15\"));\n"); //$NON-NLS-1$
 		}
+		sb.append("\n"); //$NON-NLS-1$
 
 		if (isEnabled && computeFixSet.contains(UpdateProperty.JAVA_RUNTIME_VERSION)) {
 			sb.append("String jv = Runtime.version().toString();\n"); //$NON-NLS-1$
 		} else {
 			sb.append("String jv = System.getProperty(\"java.runtime.version\");\n"); //$NON-NLS-1$
 		}
+		sb.append("\n"); //$NON-NLS-1$
 
 		if (computeFixSet2.contains(UpdateProperty.JAVA_SPEC_VERSION)) {
 			sb.append("String jsv = String.valueOf(Runtime.version().feature());\n"); //$NON-NLS-1$

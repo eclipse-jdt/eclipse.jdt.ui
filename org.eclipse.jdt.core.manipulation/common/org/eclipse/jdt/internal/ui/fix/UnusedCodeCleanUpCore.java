@@ -150,81 +150,87 @@ public class UnusedCodeCleanUpCore extends AbstractMultiFix {
 	public String getPreview() {
 		StringBuilder buf= new StringBuilder();
 
-		if (!isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_IMPORTS)) {
+		buf.append("import pack.Foo;\n"); //$NON-NLS-1$
+		if (isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_IMPORTS)) {
+			buf.append("class ImportExample extends Foo {}\n"); //$NON-NLS-1$
+			buf.append("\n"); //$NON-NLS-1$
+		} else {
 			buf.append("import pack.Bar;\n"); //$NON-NLS-1$
+			buf.append("class ImportExample extends Foo {}\n"); //$NON-NLS-1$
 		}
-		buf.append("class Example {\n"); //$NON-NLS-1$
-		if (!isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_MEMBERS) || !isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_TYPES)) {
-			buf.append("    private class Sub {}\n"); //$NON-NLS-1$
-		}
-		buf.append("    public Example(boolean b) {}\n"); //$NON-NLS-1$
-		if (!isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_MEMBERS) || !isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_CONSTRUCTORS)) {
-			buf.append("    private Example() {}\n"); //$NON-NLS-1$
-		}
-		if (!isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_MEMBERS) || !isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_FELDS)) {
-			buf.append("    private int fField;\n"); //$NON-NLS-1$
-		}
-		if (!isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_MEMBERS) || !isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_METHODS)) {
-			buf.append("    private void foo() {}\n"); //$NON-NLS-1$
-		}
-		buf.append("    public void bar() {\n"); //$NON-NLS-1$
-		if (!isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_LOCAL_VARIABLES)) {
-			buf.append("        int i= 10;\n"); //$NON-NLS-1$
-		}
-		buf.append("    }\n"); //$NON-NLS-1$
+		buf.append("\n"); //$NON-NLS-1$
 
+		buf.append("class TypeExample {\n"); //$NON-NLS-1$
+		if (isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_MEMBERS) && isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_TYPES)) {
+			buf.append("}\n"); //$NON-NLS-1$
+			buf.append("\n"); //$NON-NLS-1$
+		} else {
+			buf.append("    private class Sub {}\n"); //$NON-NLS-1$
+			buf.append("}\n"); //$NON-NLS-1$
+		}
+		buf.append("\n"); //$NON-NLS-1$
+
+		buf.append("class ConstructorExample {\n"); //$NON-NLS-1$
+		buf.append("    public ConstructorExample(boolean b) {}\n"); //$NON-NLS-1$
+		if (isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_MEMBERS) && isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_CONSTRUCTORS)) {
+			buf.append("}\n"); //$NON-NLS-1$
+			buf.append("\n"); //$NON-NLS-1$
+		} else {
+			buf.append("    private ConstructorExample() {}\n"); //$NON-NLS-1$
+			buf.append("}\n"); //$NON-NLS-1$
+		}
+		buf.append("\n"); //$NON-NLS-1$
+
+		buf.append("class FieldExample {\n"); //$NON-NLS-1$
+		if (isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_MEMBERS) && isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_FELDS)) {
+			buf.append("}\n"); //$NON-NLS-1$
+			buf.append("\n"); //$NON-NLS-1$
+		} else {
+			buf.append("    private int fField;\n"); //$NON-NLS-1$
+			buf.append("}\n"); //$NON-NLS-1$
+		}
+		buf.append("\n"); //$NON-NLS-1$
+
+		buf.append("class MethodExample {\n"); //$NON-NLS-1$
+		if (isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_MEMBERS) && isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_METHODS)) {
+			buf.append("}\n"); //$NON-NLS-1$
+			buf.append("\n"); //$NON-NLS-1$
+		} else {
+			buf.append("    private void foo() {}\n"); //$NON-NLS-1$
+			buf.append("}\n"); //$NON-NLS-1$
+		}
+		buf.append("\n"); //$NON-NLS-1$
 
 		if (isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_METHOD_PARAMETERS)) {
-			String code= """
-				    public void zoz() {
-				        zozo();
-				    }
+			buf.append("""
+				public void zoz() {
+				    zozo();
+				}
 
-				    private void zozo() {
-				        System.out.println("");
-				    };
-				"""; //$NON-NLS-1$
-
-			buf.append(code);
+				private void zozo() {
+				    System.out.println("");
+				}
+				"""); //$NON-NLS-1$
 		} else {
-			String code= """
-				    public void zoz() {
-				        zozo(34);
-				    }
+			buf.append("""
+				public void zoz() {
+				    zozo(34);
+				}
 
-				    private void zozo(int k) {
-				        System.out.println("");
-				    };
-				"""; //$NON-NLS-1$
-			buf.append(code);
+				private void zozo(int k) {
+				    System.out.println("");
+				}
+				"""); //$NON-NLS-1$
 		}
+		buf.append("\n"); //$NON-NLS-1$
 
-		buf.append("}\n"); //$NON-NLS-1$
-
-		if (isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_IMPORTS)) {
-			buf.append("\n"); //$NON-NLS-1$
-		}
-
-		if (isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_MEMBERS)) {
-			if (isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_TYPES)) {
-				buf.append("\n"); //$NON-NLS-1$
-			}
-
-			if (isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_CONSTRUCTORS)) {
-				buf.append("\n"); //$NON-NLS-1$
-			}
-
-			if (isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_FELDS)) {
-				buf.append("\n"); //$NON-NLS-1$
-			}
-
-			if (isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_PRIVATE_METHODS)) {
-				buf.append("\n"); //$NON-NLS-1$
-			}
-		}
-
+		buf.append("public void bar() {\n"); //$NON-NLS-1$
 		if (isEnabled(CleanUpConstants.REMOVE_UNUSED_CODE_LOCAL_VARIABLES)) {
+			buf.append("}\n"); //$NON-NLS-1$
 			buf.append("\n"); //$NON-NLS-1$
+		} else {
+			buf.append("    int i= 10;\n"); //$NON-NLS-1$
+			buf.append("}\n"); //$NON-NLS-1$
 		}
 
 		return buf.toString();

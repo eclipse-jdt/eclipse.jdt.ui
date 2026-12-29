@@ -111,9 +111,9 @@ public class StringCleanUpCore extends AbstractMultiFix {
 		StringBuilder buf= new StringBuilder();
 
 		if (isEnabled(CleanUpConstants.REMOVE_UNNECESSARY_NLS_TAGS)) {
-			buf.append("public String s;"); //$NON-NLS-1$
+			buf.append("public String s;\n"); //$NON-NLS-1$
 		} else {
-			buf.append("public String s; //$NON-NLS-1$"); //$NON-NLS-1$
+			buf.append("public String s; //$NON-NLS-1$\n"); //$NON-NLS-1$
 		}
 
 		return buf.toString();
