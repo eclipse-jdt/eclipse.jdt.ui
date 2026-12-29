@@ -629,7 +629,7 @@ public class LazyGenericTypeProposal extends LazyJavaTypeCompletionProposal {
 		}
 
 		final ASTParser parser= ASTParser.newParser(IASTSharedValues.SHARED_AST_LEVEL);
-		parser.setProject(fCompilationUnit.getJavaProject());
+		parser.setProject(getJavaProject());
 		parser.setResolveBindings(true);
 		parser.setStatementsRecovery(true);
 

@@ -211,9 +211,11 @@ public class LazyJavaTypeCompletionProposal extends LazyJavaCompletionProposal {
 				trigger= '\0';
 			}
 
-			IPackageDeclaration[] declarations = fCompilationUnit.getPackageDeclarations();
-			if (declarations.length == 0) {
-				isDefaultPackage = true;
+			if (fCompilationUnit != null) {
+				IPackageDeclaration[] declarations = fCompilationUnit.getPackageDeclarations();
+				if (declarations.length == 0) {
+					isDefaultPackage = true;
+				}
 			}
 
  			super.apply(document, trigger, offset);
@@ -295,7 +297,7 @@ public class LazyJavaTypeCompletionProposal extends LazyJavaCompletionProposal {
 			// TODO fix
 //			if (!fContext.isInJavadocFormalReference())
 //				return false;
-			if (fProposal.getKind() == CompletionProposal.TYPE_REF &&  fInvocationContext.getCoreContext().isInJavadocText())
+			if (fProposal.getKind() == CompletionProposal.TYPE_REF && fInvocationContext != null && fInvocationContext.getCoreContext().isInJavadocText())
 				return false;
 
 			if (!isJavadocProcessingEnabled())
@@ -307,7 +309,7 @@ public class LazyJavaTypeCompletionProposal extends LazyJavaCompletionProposal {
 	}
 
 	private boolean isJavadocProcessingEnabled() {
-		IJavaProject project= fCompilationUnit.getJavaProject();
+		IJavaProject project= getJavaProject();
 		boolean processJavadoc;
 		if (project == null)
 			processJavadoc= JavaCore.ENABLED.equals(JavaCore.getOption(JavaCore.COMPILER_DOC_COMMENT_SUPPORT));
@@ -368,25 +370,28 @@ public class LazyJavaTypeCompletionProposal extends LazyJavaCompletionProposal {
 		return isInJavadoc() ? JDOC_TYPE_TRIGGERS : TYPE_TRIGGERS;
 	}
 
-	/*
-	 * @see org.eclipse.jdt.internal.ui.text.java.LazyJavaCompletionProposal#computeProposalInfo()
+	/**
+	 * @return can return null if neither compilation unit nor invocation context are specified
 	 */
+	protected IJavaProject getJavaProject() {
+		IJavaProject project = null;
+		if (fCompilationUnit != null) {
+			project= fCompilationUnit.getJavaProject();
+		} else if(fInvocationContext != null) {
+			project= fInvocationContext.getProject();
+		}
+		return project;
+	}
+
 	@Override
 	protected ProposalInfo computeProposalInfo() {
-		IJavaProject project;
-		if (fCompilationUnit != null)
-			project= fCompilationUnit.getJavaProject();
-		else
-			project= fInvocationContext.getProject();
-		if (project != null)
+		IJavaProject project= getJavaProject();
+		if (project != null) {
 			return new TypeProposalInfo(project, fProposal);
-
+		}
 		return super.computeProposalInfo();
 	}
 
-	/*
-	 * @see org.eclipse.jdt.internal.ui.text.java.LazyJavaCompletionProposal#computeSortString()
-	 */
 	@Override
 	protected String computeSortString() {
 		// try fast sort string to avoid display string creation
