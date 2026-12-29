@@ -811,13 +811,17 @@ public class CompletionProposalCollector extends CompletionRequestor {
 	}
 
 	private boolean canAppendSpace(CompletionProposal proposal) {
-		try {
-			IBuffer buffer = getCompilationUnit().getBuffer();
-			int end = proposal.getCompletionLocation()+1;
-			if (buffer.getChar(end) == ' ' || buffer.getChar(end) == '\t') {
-				return false;
-			}
+		if (fCompilationUnit == null) {
 			return true;
+		}
+		try {
+			IBuffer buffer= fCompilationUnit.getBuffer();
+			int end= proposal.getCompletionLocation() + 1;
+			if (buffer == null || end >= buffer.getLength()) {
+				return true;
+			}
+			char next= buffer.getChar(end);
+			return next != ' ' && next != '\t';
 		} catch (JavaModelException e) {
 			return false;
 		}

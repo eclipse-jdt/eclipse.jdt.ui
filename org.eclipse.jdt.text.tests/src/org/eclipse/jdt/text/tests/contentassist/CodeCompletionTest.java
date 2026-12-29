@@ -3243,6 +3243,56 @@ public class CodeCompletionTest extends AbstractCompletionTest {
 	}
 
 	@Test
+	public void testKeywordCompletionAtEndOfBuffer() throws Exception {
+		IPackageFragmentRoot sourceFolder= JavaProjectHelper.addSourceContainer(fJProject1, "src");
+		IPackageFragment pack1= sourceFolder.createPackageFragment("test1", false, null);
+		String contents= "package test1;\n\nabst";
+		ICompilationUnit cu= pack1.createCompilationUnit("A.java", contents, false, null);
+		int offset= contents.length();
+
+		CompletionProposalCollector collector= createCollector(cu, offset);
+		collector.setIgnored(CompletionProposal.KEYWORD, false);
+
+		CompletionProposal coreProposal= CompletionProposal.create(CompletionProposal.KEYWORD, offset - 1);
+		coreProposal.setCompletion("abstract".toCharArray());
+		coreProposal.setReplaceRange(offset - "abst".length(), offset);
+		collector.accept(coreProposal);
+
+		IJavaCompletionProposal[] proposals= collector.getKeywordCompletionProposals();
+		assertEquals(1, proposals.length);
+
+		IDocument doc= new Document(contents);
+		proposals[0].apply(doc);
+		assertEquals("package test1;\n\nabstract ", doc.get());
+	}
+
+	@Test
+	public void testKeywordCompletionWithoutCompilationUnit() throws Exception {
+		IPackageFragmentRoot sourceFolder= JavaProjectHelper.addSourceContainer(fJProject1, "src");
+		IPackageFragment pack1= sourceFolder.createPackageFragment("test1", false, null);
+		String contents= """
+			package test1;
+
+			class A {
+			}
+			""";
+		ICompilationUnit cu= pack1.createCompilationUnit("A.java", contents, false, null);
+
+		// a snippet evaluated in the context of a type, as in a breakpoint condition
+		String snippet= "\"OSGi\".";
+		CompletionProposalCollector collector= new CompletionProposalCollector(fJProject1);
+		cu.getType("A").codeComplete(snippet.toCharArray(), -1, snippet.length(), new char[0][], new char[0][], new int[0], false, collector);
+
+		assertNotEquals(0, collector.getJavaCompletionProposals().length);
+		IJavaCompletionProposal[] keywords= collector.getKeywordCompletionProposals();
+		assertEquals(1, keywords.length);
+
+		IDocument doc= new Document(snippet);
+		keywords[0].apply(doc);
+		assertEquals("\"OSGi\".new ", doc.get());
+	}
+
+	@Test
 	public void testAnnotationCompletionNoTrailingSpace() throws Exception {
 		IPackageFragmentRoot sourceFolder= JavaProjectHelper.addSourceContainer(fJProject1, "src");
 		IPackageFragment pack1= sourceFolder.createPackageFragment("test1", false, null);
