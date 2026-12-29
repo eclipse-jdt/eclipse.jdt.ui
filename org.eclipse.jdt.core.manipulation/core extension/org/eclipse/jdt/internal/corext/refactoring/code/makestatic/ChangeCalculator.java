@@ -39,6 +39,7 @@ import org.eclipse.jdt.core.dom.BodyDeclaration;
 import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.IMethodBinding;
 import org.eclipse.jdt.core.dom.ITypeBinding;
+import org.eclipse.jdt.core.dom.ImplicitTypeDeclaration;
 import org.eclipse.jdt.core.dom.Javadoc;
 import org.eclipse.jdt.core.dom.MethodDeclaration;
 import org.eclipse.jdt.core.dom.MethodInvocation;
@@ -224,6 +225,9 @@ public class ChangeCalculator {
 	}
 
 	private String generateUniqueParameterName() {
+		if(fTargetMethodDeclaration.getParent() instanceof ImplicitTypeDeclaration) {
+			return ""; //$NON-NLS-1$
+		}
 		String className= ((AbstractTypeDeclaration) fTargetMethodDeclaration.getParent()).getName().toString();
 		List<SingleVariableDeclaration> parameters= fTargetMethodDeclaration.parameters();
 

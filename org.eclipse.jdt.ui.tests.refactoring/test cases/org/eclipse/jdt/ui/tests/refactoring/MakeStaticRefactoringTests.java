@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2023, 2025 Vector Informatik GmbH and others.
+ * Copyright (c) 2023, 2026 Vector Informatik GmbH and others.
  *
  * This program and the accompanying materials are made available under the terms of the Eclipse
  * Public License 2.0 which accompanies this distribution, and is available at
@@ -104,7 +104,7 @@ public class MakeStaticRefactoringTests extends GenericRefactoringTest {
 			String className= qualifiedClassNames[fileIndex].substring(qualifiedClassNames[fileIndex].indexOf('.') + 1);
 			String content= getFileContents(getOutputTestFileName(className));
 
-			ASTParser parser= ASTParser.newParser(AST.JLS20);
+			ASTParser parser= ASTParser.newParser(AST.getJLSLatest());
 			parser.setSource(content.toCharArray());
 			parser.setKind(ASTParser.K_COMPILATION_UNIT);
 			parser.setResolveBindings(true);
@@ -629,6 +629,12 @@ public class MakeStaticRefactoringTests extends GenericRefactoringTest {
 	@Test
 	public void testMethodWithInvocationOnNewObject() throws Exception {
 		RefactoringStatus status= performRefactoringAndMatchFiles(new String[] { "p.Foo" }, 3, 17, 3, 23);
+		assertHasNoCommonErrors(status);
+	}
+
+	@Test
+	public void testImplicitClass() throws Exception {
+		RefactoringStatus status= performRefactoringAndMatchFiles(new String[] { "p.Foo" }, 1, 6, 1, 10);
 		assertHasNoCommonErrors(status);
 	}
 
