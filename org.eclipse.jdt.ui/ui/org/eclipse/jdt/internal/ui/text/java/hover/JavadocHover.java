@@ -1204,6 +1204,34 @@ public class JavadocHover extends AbstractJavaEditorTextHover {
 		css= substituteSemanticStyle(css, store, "jc_static_field_", SemanticHighlightings.STATIC_FIELD); //$NON-NLS-1$
 		css= substituteSemanticStyle(css, store, "jc_field_", SemanticHighlightings.FIELD); //$NON-NLS-1$
 		css= substituteSemanticStyle(css, store, "jc_enum_", SemanticHighlightings.ENUM); //$NON-NLS-1$
+		css= substituteFencedCodeColors(css, store);
+		return css;
+	}
+
+	private static String substituteFencedCodeColors(String css, IPreferenceStore store) {
+		css= substituteSyntacticStyle(css, store, "fc_keyword_", IJavaColorConstants.JAVA_KEYWORD); //$NON-NLS-1$
+		css= substituteSyntacticStyle(css, store, "fc_string_", IJavaColorConstants.JAVA_STRING); //$NON-NLS-1$
+		css= substituteSyntacticStyle(css, store, "fc_comment_", IJavaColorConstants.JAVA_SINGLE_LINE_COMMENT); //$NON-NLS-1$
+		css= substituteSemanticOrFallbackStyle(css, store, "fc_number_", SemanticHighlightings.NUMBER, IJavaColorConstants.JAVA_STRING); //$NON-NLS-1$
+		css= css.replace("fc_operator_color", getCssColor(PreferenceConverter.getColor(store, IJavaColorConstants.JAVA_OPERATOR))); //$NON-NLS-1$
+		css= substituteSemanticOrFallbackStyle(css, store, "fc_type_", SemanticHighlightings.CLASS, IJavaColorConstants.JAVA_STRING); //$NON-NLS-1$
+		css= substituteSemanticOrFallbackStyle(css, store, "fc_method_", SemanticHighlightings.METHOD, IJavaColorConstants.JAVA_STRING); //$NON-NLS-1$
+		css= substituteSemanticOrFallbackStyle(css, store, "fc_variable_", SemanticHighlightings.LOCAL_VARIABLE, IJavaColorConstants.JAVA_STRING); //$NON-NLS-1$
+		css= css.replace("fc_bracket_color", getCssColor(PreferenceConverter.getColor(store, IJavaColorConstants.JAVA_BRACKET))); //$NON-NLS-1$
+		return css;
+	}
+
+	private static String substituteSemanticOrFallbackStyle(String css, IPreferenceStore store, String cssPrefix, String highlightingKey, String fallbackColorKey) {
+		if (store.getBoolean(semanticEnabledKey(highlightingKey))) {
+			css= css.replace(cssPrefix + "color", getCssColor(PreferenceConverter.getColor(store, semanticColorKey(highlightingKey)))); //$NON-NLS-1$
+			css= css.replace(cssPrefix + "weight", store.getBoolean(semanticBoldKey(highlightingKey)) ? CSS_BOLD : CSS_NORMAL); //$NON-NLS-1$
+			css= css.replace(cssPrefix + "style", store.getBoolean(semanticItalicKey(highlightingKey)) ? CSS_ITALIC : CSS_NORMAL); //$NON-NLS-1$
+			css= css.replace(cssPrefix + "decoration", getCssTextDecoration( //$NON-NLS-1$
+					store.getBoolean(semanticStrikethroughKey(highlightingKey)),
+					store.getBoolean(semanticUnderlineKey(highlightingKey))));
+		} else {
+			css= substituteSyntacticStyle(css, store, cssPrefix, fallbackColorKey);
+		}
 		return css;
 	}
 

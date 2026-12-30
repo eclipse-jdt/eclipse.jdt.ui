@@ -32,11 +32,20 @@ import org.commonmark.renderer.html.HtmlNodeRendererContext;
 import org.commonmark.renderer.html.HtmlRenderer;
 import org.commonmark.renderer.html.HtmlWriter;
 
+import org.eclipse.core.runtime.IConfigurationElement;
+import org.eclipse.core.runtime.Platform;
+
 import org.eclipse.jdt.core.IJavaElement;
 import org.eclipse.jdt.core.dom.ASTNode;
 import org.eclipse.jdt.core.dom.Javadoc;
 import org.eclipse.jdt.core.dom.TagElement;
 import org.eclipse.jdt.core.dom.TextElement;
+import org.eclipse.jdt.core.manipulation.ITextBlockCodeTokenType;
+import org.eclipse.jdt.core.manipulation.ITextBlockCodeTokenizer;
+import org.eclipse.jdt.core.manipulation.ITextBlockCodeTokenizer.CodeToken;
+import org.eclipse.jdt.core.manipulation.JavaManipulation;
+
+import org.eclipse.jdt.internal.core.manipulation.JavaManipulationPlugin;
 
 public class CoreMarkdownAccessImpl extends CoreJavadocAccessImpl {
 
@@ -63,6 +72,101 @@ public class CoreMarkdownAccessImpl extends CoreJavadocAccessImpl {
 	}
 
 	private static final Set<String> JAVA_LANGUAGES= Set.of("java", "jav"); //$NON-NLS-1$ //$NON-NLS-2$
+
+	private static final String EXTENSION_POINT_ID= JavaManipulation.ID_PLUGIN + ".textBlockCodeTokenizers"; //$NON-NLS-1$
+
+	private static volatile ITextBlockCodeTokenizer fTextBlockCodeTokenizer;
+	private static volatile boolean fTokenizerInitialized;
+	private static volatile boolean fTokenizerFailed;
+
+	static ITextBlockCodeTokenizer getTextBlockCodeTokenizer() {
+		if (!fTokenizerInitialized) {
+			initTokenizer();
+		}
+		return fTextBlockCodeTokenizer;
+	}
+
+	private static synchronized void initTokenizer() {
+		if (fTokenizerInitialized) {
+			return;
+		}
+		try {
+			IConfigurationElement[] elements= Platform.getExtensionRegistry()
+					.getConfigurationElementsFor(EXTENSION_POINT_ID);
+			for (IConfigurationElement element : elements) {
+				try {
+					Object obj= element.createExecutableExtension("class"); //$NON-NLS-1$
+					if (obj instanceof ITextBlockCodeTokenizer tokenizer) {
+						fTextBlockCodeTokenizer= tokenizer;
+						break;
+					}
+				} catch (Exception | LinkageError e) {
+					JavaManipulationPlugin.logErrorMessage("Failed to load text block code tokenizer extension: " + e.getMessage()); //$NON-NLS-1$
+				}
+			}
+		} catch (Exception e) {
+			JavaManipulationPlugin.logErrorMessage("Failed to load text block code tokenizer extension: " + e.getMessage()); //$NON-NLS-1$
+		}
+		fTokenizerInitialized= true;
+	}
+
+	private static final Map<Integer, String> TOKEN_TYPE_CSS_CLASSES= Map.ofEntries(
+			Map.entry(ITextBlockCodeTokenType.TOKEN_KEYWORD, "fc-keyword"), //$NON-NLS-1$
+			Map.entry(ITextBlockCodeTokenType.TOKEN_STRING, "fc-string"), //$NON-NLS-1$
+			Map.entry(ITextBlockCodeTokenType.TOKEN_SINGLE_LINE_COMMENT, "fc-comment"), //$NON-NLS-1$
+			Map.entry(ITextBlockCodeTokenType.TOKEN_MULTI_LINE_COMMENT, "fc-comment"), //$NON-NLS-1$
+			Map.entry(ITextBlockCodeTokenType.TOKEN_NUMBER, "fc-number"), //$NON-NLS-1$
+			Map.entry(ITextBlockCodeTokenType.TOKEN_OPERATOR, "fc-operator"), //$NON-NLS-1$
+			Map.entry(ITextBlockCodeTokenType.TOKEN_TYPE, "fc-type"), //$NON-NLS-1$
+			Map.entry(ITextBlockCodeTokenType.TOKEN_METHOD, "fc-method"), //$NON-NLS-1$
+			Map.entry(ITextBlockCodeTokenType.TOKEN_VARIABLE, "fc-variable"), //$NON-NLS-1$
+			Map.entry(ITextBlockCodeTokenType.TOKEN_BRACKET, "fc-bracket") //$NON-NLS-1$
+	);
+
+	static String tokenizeToHtml(List<CodeToken> tokens, String code) {
+		StringBuilder sb= new StringBuilder(code.length() * 2);
+		int lastEnd= 0;
+		for (CodeToken token : tokens) {
+			if (token.offset() > lastEnd) {
+				appendEscaped(sb, code, lastEnd, token.offset());
+			}
+			String cssClass= TOKEN_TYPE_CSS_CLASSES.get(token.type());
+			if (cssClass != null) {
+				sb.append("<span class=\""); //$NON-NLS-1$
+				sb.append(cssClass);
+				sb.append("\">"); //$NON-NLS-1$
+				appendEscaped(sb, code, token.offset(), token.offset() + token.length());
+				sb.append("</span>"); //$NON-NLS-1$
+			} else {
+				appendEscaped(sb, code, token.offset(), token.offset() + token.length());
+			}
+			lastEnd= token.offset() + token.length();
+		}
+		if (lastEnd < code.length()) {
+			appendEscaped(sb, code, lastEnd, code.length());
+		}
+		return sb.toString();
+	}
+
+	private static void appendEscaped(StringBuilder sb, String text, int start, int end) {
+		for (int i= start; i < end; i++) {
+			char ch= text.charAt(i);
+			switch (ch) {
+				case '&':
+					sb.append("&amp;"); //$NON-NLS-1$
+					break;
+				case '<':
+					sb.append("&lt;"); //$NON-NLS-1$
+					break;
+				case '>':
+					sb.append("&gt;"); //$NON-NLS-1$
+					break;
+				default:
+					sb.append(ch);
+					break;
+			}
+		}
+	}
 
 	static class JavaSyntaxHighlightingRenderer implements NodeRenderer {
 		private final HtmlNodeRendererContext context;
@@ -98,7 +202,28 @@ public class CoreMarkdownAccessImpl extends CoreJavadocAccessImpl {
 						? Map.of("class", "language-" + info.trim()) //$NON-NLS-1$ //$NON-NLS-2$
 						: Collections.emptyMap();
 				html.tag("code", attrs); //$NON-NLS-1$
-				html.text(literal);
+				String tokenized= null;
+				if (info != null && !info.isEmpty()) {
+					try {
+						ITextBlockCodeTokenizer tokenizer= getTextBlockCodeTokenizer();
+						if (tokenizer != null) {
+							List<CodeToken> tokens= tokenizer.tokenizeCode(info.trim().toLowerCase(java.util.Locale.ROOT), literal);
+							if (tokens != null) {
+								tokenized= tokenizeToHtml(tokens, literal);
+							}
+						}
+					} catch (Exception | LinkageError e) {
+						if (!fTokenizerFailed) {
+							fTokenizerFailed= true;
+							JavaManipulationPlugin.logErrorMessage("Text block code tokenizer failed with: " + e.getMessage()); //$NON-NLS-1$
+						}
+					}
+				}
+				if (tokenized != null) {
+					html.raw(tokenized);
+				} else {
+					html.text(literal);
+				}
 			}
 			html.tag("/code"); //$NON-NLS-1$
 			html.tag("/pre"); //$NON-NLS-1$
