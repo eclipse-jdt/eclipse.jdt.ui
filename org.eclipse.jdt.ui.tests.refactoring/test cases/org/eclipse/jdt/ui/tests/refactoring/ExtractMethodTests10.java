@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2018, 2020 IBM Corporation and others.
+ * Copyright (c) 2018, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -14,10 +14,16 @@
 package org.eclipse.jdt.ui.tests.refactoring;
 
 import static org.eclipse.jdt.ui.tests.refactoring.AbstractJunit4SelectionTestCase.TestMode.COMPARE_WITH_OUTPUT;
+import static org.eclipse.jdt.ui.tests.refactoring.AbstractJunit4SelectionTestCase.TestMode.INVALID_SELECTION;
+
+import java.util.Map;
 
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+
+import org.eclipse.jdt.core.IJavaProject;
+import org.eclipse.jdt.core.JavaCore;
 
 import org.eclipse.jdt.ui.tests.CustomBaseRunner;
 import org.eclipse.jdt.ui.tests.IgnoreInheritedTests;
@@ -34,6 +40,10 @@ public class ExtractMethodTests10 extends ExtractMethodTests {
 		performTest(fgTestSetup.getTry10Package(), "A", COMPARE_WITH_OUTPUT, "try10_out");
 	}
 
+	protected void try10InvalidTest() throws Exception {
+		performTest(fgTestSetup.getTry10Package(), "A", INVALID_SELECTION, null);
+	}
+
 	//====================================================================================
 	// Testing var type
 	//====================================================================================
@@ -41,6 +51,25 @@ public class ExtractMethodTests10 extends ExtractMethodTests {
 	@Test
 	public void testVar1() throws Exception {
 		try10Test();
+	}
+
+	@Test
+	public void testIssue3345() throws Exception {
+		try10InvalidTest();
+	}
+
+	@Test
+	public void testIssue3344_record() throws Exception {
+		IJavaProject project= fgTestSetup.getTry10Package().getJavaProject();
+		Map<String, String> oldOptions= project.getOptions(false);
+		Map<String, String> options= project.getOptions(false);
+		JavaCore.setComplianceOptions(JavaCore.VERSION_16, options);
+		project.setOptions(options);
+		try {
+			try10InvalidTest();
+		} finally {
+			project.setOptions(oldOptions);
+		}
 	}
 
 }

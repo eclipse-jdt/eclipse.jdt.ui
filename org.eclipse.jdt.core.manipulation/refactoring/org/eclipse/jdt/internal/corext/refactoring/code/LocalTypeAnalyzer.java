@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2000, 2011 IBM Corporation and others.
+ * Copyright (c) 2000, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -25,6 +25,8 @@ import org.eclipse.jdt.core.dom.BodyDeclaration;
 import org.eclipse.jdt.core.dom.EnumDeclaration;
 import org.eclipse.jdt.core.dom.IBinding;
 import org.eclipse.jdt.core.dom.ITypeBinding;
+import org.eclipse.jdt.core.dom.IVariableBinding;
+import org.eclipse.jdt.core.dom.RecordDeclaration;
 import org.eclipse.jdt.core.dom.SimpleName;
 import org.eclipse.jdt.core.dom.TypeDeclaration;
 
@@ -58,8 +60,14 @@ public class LocalTypeAnalyzer extends ASTVisitor {
 		if (node.isDeclaration())
 			return true;
 		IBinding binding= node.resolveBinding();
-		if (binding instanceof ITypeBinding)
-			processLocalTypeBinding((ITypeBinding) binding, fSelection.getVisitSelectionMode(node));
+		if (binding instanceof ITypeBinding typeBinding) {
+			processLocalTypeBinding(typeBinding, fSelection.getVisitSelectionMode(node));
+		} else if (binding instanceof IVariableBinding variableBinding) {
+			// A variable whose type is a local type carries that type into the
+			// extracted method's signature even if the type name is not written
+			// in the selection (e.g. 'marker.value()' or 'var result= new Local()').
+			processVariableType(variableBinding.getType(), fSelection.getVisitSelectionMode(node));
+		}
 
 		return true;
 	}
@@ -79,6 +87,11 @@ public class LocalTypeAnalyzer extends ASTVisitor {
 		return visitType(node);
 	}
 
+	@Override
+	public boolean visit(RecordDeclaration node) {
+		return visitType(node);
+	}
+
 	private boolean visitType(AbstractTypeDeclaration node) {
 		int mode= fSelection.getVisitSelectionMode(node);
 		switch (mode) {
@@ -90,6 +103,16 @@ public class LocalTypeAnalyzer extends ASTVisitor {
 				break;
 		}
 		return true;
+	}
+
+	private void processVariableType(ITypeBinding type, int mode) {
+		if (type == null)
+			return;
+		if (type.isArray())
+			type= type.getElementType();
+		processLocalTypeBinding(type.getTypeDeclaration(), mode);
+		for (ITypeBinding typeArgument : type.getTypeArguments())
+			processVariableType(typeArgument.isWildcardType() ? typeArgument.getBound() : typeArgument, mode);
 	}
 
 	private void processLocalTypeBinding(ITypeBinding binding, int mode) {
