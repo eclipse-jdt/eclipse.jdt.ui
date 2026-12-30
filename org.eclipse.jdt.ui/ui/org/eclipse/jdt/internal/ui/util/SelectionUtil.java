@@ -143,20 +143,22 @@ public class SelectionUtil {
 			errorMsg+= " in " + title; //$NON-NLS-1$
 		}
 		errorMsg+= " at offset " + offset; //$NON-NLS-1$
-		try {
-			int lineOfOffset= document.getLineOfOffset(offset);
-			String source= "Source line " + (lineOfOffset + 1); //$NON-NLS-1$
-			int CONTEXT_LINES= 10;
-			int startLineOffset= document.getLineOffset(Math.max(0, lineOfOffset - CONTEXT_LINES));
-			source+= " :"+System.lineSeparator(); //$NON-NLS-1$
-			source+= "-----" + System.lineSeparator(); //$NON-NLS-1$
-			source+= document.get(startLineOffset, offset - startLineOffset); // source until offset
-			source+= '|'; // cursor
-			source+= document.get(offset, document.getLineOffset(lineOfOffset) + document.getLineLength(lineOfOffset) - offset); // rest of line
-			source+= "-----"; //$NON-NLS-1$
-			e.addSuppressed(new Throwable(source));
-		} catch (BadLocationException ble) {
-			e.addSuppressed(ble);
+		if (document != null) { // the editor can already be closed
+			try {
+				int lineOfOffset= document.getLineOfOffset(offset);
+				String source= "Source line " + (lineOfOffset + 1); //$NON-NLS-1$
+				int CONTEXT_LINES= 10;
+				int startLineOffset= document.getLineOffset(Math.max(0, lineOfOffset - CONTEXT_LINES));
+				source+= " :"+System.lineSeparator(); //$NON-NLS-1$
+				source+= "-----" + System.lineSeparator(); //$NON-NLS-1$
+				source+= document.get(startLineOffset, offset - startLineOffset); // source until offset
+				source+= '|'; // cursor
+				source+= document.get(offset, document.getLineOffset(lineOfOffset) + document.getLineLength(lineOfOffset) - offset); // rest of line
+				source+= "-----"; //$NON-NLS-1$
+				e.addSuppressed(new Throwable(source));
+			} catch (BadLocationException ble) {
+				e.addSuppressed(ble);
+			}
 		}
 		if (!Objects.equals(lastErrorMsg, errorMsg)) { // avoid repetitive logging
 			lastErrorMsg= errorMsg;
