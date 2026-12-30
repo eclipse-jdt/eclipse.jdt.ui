@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2000, 2024 IBM Corporation and others.
+ * Copyright (c) 2000, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -297,6 +297,11 @@ public class ParameterGuesser {
 	public ICompletionProposal[] parameterProposals(String expectedType, String paramName, Position pos, IJavaElement[] suggestions, boolean fillBestGuess, boolean isLastParameter) throws JavaModelException {
 		List<Variable> typeMatches= evaluateVisibleMatches(expectedType, suggestions);
 		orderMatches(typeMatches, paramName);
+		if (!fillBestGuess) {
+			// the parameter name is what should be inserted, so a variable with exactly that name
+			// goes first, before variables that only share a part of the name
+			moveToFront(typeMatches, paramName);
+		}
 
 		boolean hasVarWithParamName= false;
 		ICompletionProposal[] ret= new ICompletionProposal[typeMatches.size()];
@@ -391,6 +396,15 @@ public class ParameterGuesser {
 	 */
 	private static void orderMatches(List<Variable> typeMatches, String paramName) {
 		if (typeMatches != null) Collections.sort(typeMatches, new MatchComparator(paramName));
+	}
+
+	private static void moveToFront(List<Variable> typeMatches, String name) {
+		for (int i= 1; i < typeMatches.size(); i++) {
+			if (typeMatches.get(i).name.equals(name)) {
+				typeMatches.add(0, typeMatches.remove(i));
+				return;
+			}
+		}
 	}
 
 	/**
