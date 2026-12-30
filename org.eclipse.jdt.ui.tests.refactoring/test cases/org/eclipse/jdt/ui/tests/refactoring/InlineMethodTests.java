@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2000, 2025 IBM Corporation and others.
+ * Copyright (c) 2000, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -239,6 +239,12 @@ public class InlineMethodTests extends AbstractJunit4SelectionTestCase {
 
 	@Test
 	public void test_314407() throws Exception {
+		performInvalidTest();
+	}
+
+	@Test
+	public void testIssue3342() throws Exception {
+		// https://github.com/eclipse-jdt/eclipse.jdt.ui/issues/3342
 		performInvalidTest();
 	}
 
@@ -584,6 +590,71 @@ public class InlineMethodTests extends AbstractJunit4SelectionTestCase {
 
 	@Test
 	public void test_issue_3070_2() throws Exception {
+		performBugTest();
+	}
+
+	@Test
+	public void testIssue3342_2() throws Exception {
+		performInvalidTest();
+	}
+
+	@Test
+	public void testIssue3342_3() throws Exception {
+		// the receiver is of a subclass, which doesn't inherit the private field
+		performInvalidTest();
+	}
+
+	@Test
+	public void testIssue3342_4() throws Exception {
+		// call site in a subclass that is nested in the declaring type
+		performInvalidTest();
+	}
+
+	@Test
+	public void testIssue3342_5() throws Exception {
+		// the simple name would refer to the field of the enclosing instance
+		performInvalidTest();
+	}
+
+	@Test
+	public void test_issue_3342_2() throws Exception {
+		// receiver of the declaring type: the inlined body is qualified, so the private field stays accessible
+		performBugTest();
+	}
+
+	@Test
+	public void test_issue_3342_3() throws Exception {
+		// call site nested in the declaring type, not in a subclass: the private field is found by its simple name
+		performBugTest();
+	}
+
+	@Test
+	public void test_issue_3342_4() throws Exception {
+		// the private field is qualified in the body
+		performBugTest();
+	}
+
+	@Test
+	public void test_issue_3342_5() throws Exception {
+		// a private constructor is not referred to by its simple name
+		performBugTest();
+	}
+
+	@Test
+	public void test_issue_3342_6() throws Exception {
+		// the private method itself is not referred to in its body
+		performBugTest();
+	}
+
+	@Test
+	public void test_issue_3342_7() throws Exception {
+		// with a receiver, a private static field is qualified with the declaring type
+		performBugTest();
+	}
+
+	@Test
+	public void test_issue_3342_8() throws Exception {
+		// the private static field is qualified in the body
 		performBugTest();
 	}
 
