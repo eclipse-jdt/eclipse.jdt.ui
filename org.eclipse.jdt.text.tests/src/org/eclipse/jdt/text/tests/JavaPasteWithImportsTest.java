@@ -15,6 +15,7 @@
 package org.eclipse.jdt.text.tests;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.AfterEach;
@@ -40,7 +41,10 @@ import org.eclipse.ui.texteditor.ITextEditorActionConstants;
 import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.jdt.core.IPackageFragment;
 import org.eclipse.jdt.core.IPackageFragmentRoot;
+import org.eclipse.jdt.core.ITypeRoot;
+import org.eclipse.jdt.core.manipulation.SharedASTProviderCore;
 
+import org.eclipse.jdt.ui.JavaUI;
 import org.eclipse.jdt.ui.PreferenceConstants;
 
 import org.eclipse.jdt.internal.ui.JavaPlugin;
@@ -166,6 +170,9 @@ class JavaPasteWithImportsTest {
 	}
 
 	private static void copyToClipboard(AbstractTextEditor editor, String text) {
+		// the copy action does not wait for the AST and omits the imports without it
+		ITypeRoot typeRoot= JavaUI.getEditorInputTypeRoot(editor.getEditorInput());
+		assertNotNull(SharedASTProviderCore.getAST(typeRoot, SharedASTProviderCore.WAIT_YES, null));
 		editor.selectAndReveal(offsetOf(editor, text), text.length());
 		runAction(editor.getAction(ITextEditorActionConstants.COPY));
 	}
