@@ -352,13 +352,16 @@ public class MoveCuUpdateCreator {
 				if (unit != null) {
 					IBuffer buffer= unit.getBuffer();
 					String matchText= buffer.getText(start, length);
+					// assert: matchText doesn't start nor end with comment
+					int simpleNameStart= Math.max(0, getLastSimpleNameStart(matchText));
 					if (fSource.isDefaultPackage()) {
-						collectMatch(TypeReference.createSimpleReference(element, accuracy, start, length, insideDocComment, res, matchText));
+						// the match can start with a type annotation, e.g. "@Ann Moved"
+						collectMatch(TypeReference.createSimpleReference(element, accuracy, start, length, insideDocComment, res, matchText.substring(simpleNameStart)));
 					} else {
-						// assert: matchText doesn't start nor end with comment
-						int simpleNameStart= getLastSimpleNameStart(matchText);
 						if (simpleNameStart != 0) {
-							collectMatch(TypeReference.createQualifiedReference(element, accuracy, start, length, insideDocComment, res, start + simpleNameStart));
+							// the match can start with a type annotation instead of a qualifier, e.g. "@Ann Moved"
+							collectMatch(TypeReference.createQualifiedReference(element, accuracy, start, length, insideDocComment, res, start + simpleNameStart,
+									matchText.substring(simpleNameStart)));
 						} else {
 							collectMatch(TypeReference.createSimpleReference(element, accuracy, start, length, insideDocComment, res, matchText));
 						}
@@ -398,9 +401,9 @@ public class MoveCuUpdateCreator {
 		}
 
 		public static TypeReference createQualifiedReference(IJavaElement enclosingElement, int accuracy, int start, int length,
-				boolean insideDocComment, IResource resource, int simpleNameStart) {
+				boolean insideDocComment, IResource resource, int simpleNameStart, String simpleName) {
 			Assert.isTrue(start < simpleNameStart && simpleNameStart < start + length);
-			return new TypeReference(enclosingElement, accuracy, start, length, insideDocComment, resource, simpleNameStart, null);
+			return new TypeReference(enclosingElement, accuracy, start, length, insideDocComment, resource, simpleNameStart, simpleName);
 		}
 
 		public static TypeReference createImportReference(IJavaElement enclosingElement, int accuracy, int start, int length,
@@ -437,7 +440,7 @@ public class MoveCuUpdateCreator {
 		}
 
 		/**
-		 * @return simple type name, or null iff ! isSimpleName()
+		 * @return simple type name, or null for an import declaration
 		 */
 		public String getSimpleName() {
 			return fSimpleTypeName;
