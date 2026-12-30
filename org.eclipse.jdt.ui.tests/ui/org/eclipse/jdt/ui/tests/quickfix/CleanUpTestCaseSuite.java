@@ -21,6 +21,7 @@ import org.junit.platform.suite.api.Suite;
 @SelectClasses({
 	CleanUpStressTest.class,
 	CleanUpTest.class,
+	CleanUpCategoryPreservationTest.class,
 	CleanUpTest1d4.class,
 	CleanUpTest1d5.class,
 	CleanUpTest1d6.class,
