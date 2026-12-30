@@ -39,6 +39,7 @@ import org.eclipse.jdt.ui.tests.editor.ClassFileEditorTests;
 import org.eclipse.jdt.ui.tests.editor.ClassFileInputTests;
 import org.eclipse.jdt.ui.tests.editor.MarkdownTypingTest;
 import org.eclipse.jdt.ui.tests.hover.JavaCodeTokenizerTest;
+import org.eclipse.jdt.ui.tests.hover.JavaConstantHoverTest;
 import org.eclipse.jdt.ui.tests.hover.JavadocHoverTests;
 import org.eclipse.jdt.ui.tests.hover.MarkdownCommentTests;
 import org.eclipse.jdt.ui.tests.hover.PackageJavadocTests;
@@ -94,6 +95,7 @@ import org.eclipse.jdt.internal.ui.JavaPlugin;
 	JavadocHoverTests.class,
 	MarkdownCommentTests.class,
 	JavaCodeTokenizerTest.class,
+	JavaConstantHoverTest.class,
 	SmokeViewsTest.class,
 	ClassFileInputTests.class,
 	ClassFileEditorTests.class,

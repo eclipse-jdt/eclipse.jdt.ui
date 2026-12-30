@@ -26,6 +26,9 @@ public class JavaConstantHover extends AbstractJavaEditorTextHover {
 		if (hoverRegion.getLength() > 0) {
 			String hoverSource= ""; //$NON-NLS-1$
 			IDocument document= textViewer.getDocument();
+			if (document == null) { // the editor can already be closed
+				return null;
+			}
 			int offset= hoverRegion.getOffset();
 			int length= hoverRegion.getLength();
 			boolean negated= false;
