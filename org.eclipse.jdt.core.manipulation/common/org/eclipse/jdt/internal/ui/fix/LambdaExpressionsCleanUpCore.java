@@ -122,6 +122,7 @@ public class LambdaExpressionsCleanUpCore extends AbstractCleanUp {
 			buf.append("    }\n"); //$NON-NLS-1$
 			buf.append("};\n"); //$NON-NLS-1$
 		}
+		buf.append("\n"); //$NON-NLS-1$
 
 		if (secondLambda) {
 			buf.append("Runnable r = () -> { /* do something */ };\n"); //$NON-NLS-1$

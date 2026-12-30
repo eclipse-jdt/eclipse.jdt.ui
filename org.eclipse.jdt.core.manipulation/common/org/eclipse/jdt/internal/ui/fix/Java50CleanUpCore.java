@@ -138,6 +138,31 @@ public class Java50CleanUpCore extends AbstractMultiFix {
 	public String getPreview() {
 		StringBuilder buf= new StringBuilder();
 
+		buf.append("class ESub extends E {\n"); //$NON-NLS-1$
+		if (isEnabled(CleanUpConstants.ADD_MISSING_ANNOTATIONS) && isEnabled(CleanUpConstants.ADD_MISSING_ANNOTATIONS_OVERRIDE)) {
+			buf.append("    @Override\n"); //$NON-NLS-1$
+			buf.append("    public void foo() {}\n"); //$NON-NLS-1$
+			buf.append("}\n"); //$NON-NLS-1$
+		} else {
+			buf.append("    public void foo() {}\n"); //$NON-NLS-1$
+			buf.append("}\n"); //$NON-NLS-1$
+			buf.append("\n"); //$NON-NLS-1$
+		}
+		buf.append("\n"); //$NON-NLS-1$
+
+		buf.append("class Task implements Runnable {\n"); //$NON-NLS-1$
+		if (isEnabled(CleanUpConstants.ADD_MISSING_ANNOTATIONS) && isEnabled(CleanUpConstants.ADD_MISSING_ANNOTATIONS_OVERRIDE)
+				&& isEnabled(CleanUpConstants.ADD_MISSING_ANNOTATIONS_OVERRIDE_FOR_INTERFACE_METHOD_IMPLEMENTATION)) {
+			buf.append("    @Override\n"); //$NON-NLS-1$
+			buf.append("    public void run() {}\n"); //$NON-NLS-1$
+			buf.append("}\n"); //$NON-NLS-1$
+		} else {
+			buf.append("    public void run() {}\n"); //$NON-NLS-1$
+			buf.append("}\n"); //$NON-NLS-1$
+			buf.append("\n"); //$NON-NLS-1$
+		}
+		buf.append("\n"); //$NON-NLS-1$
+
 		buf.append("class E {\n"); //$NON-NLS-1$
 		buf.append("    /**\n"); //$NON-NLS-1$
 		buf.append("     * @deprecated\n"); //$NON-NLS-1$
@@ -148,24 +173,7 @@ public class Java50CleanUpCore extends AbstractMultiFix {
 			buf.append("}\n"); //$NON-NLS-1$
 		} else {
 			buf.append("    public void foo() {}\n"); //$NON-NLS-1$
-			buf.append("}\n\n"); //$NON-NLS-1$
-		}
-		buf.append("class ESub extends E implements Runnable {\n"); //$NON-NLS-1$
-		if (isEnabled(CleanUpConstants.ADD_MISSING_ANNOTATIONS) && isEnabled(CleanUpConstants.ADD_MISSING_ANNOTATIONS_OVERRIDE)) {
-			buf.append("    @Override\n"); //$NON-NLS-1$
-		}
-		buf.append("    public void foo() {}\n"); //$NON-NLS-1$
-		if (isEnabled(CleanUpConstants.ADD_MISSING_ANNOTATIONS)
-				&& isEnabled(CleanUpConstants.ADD_MISSING_ANNOTATIONS_OVERRIDE)
-				&& isEnabled(CleanUpConstants.ADD_MISSING_ANNOTATIONS_OVERRIDE_FOR_INTERFACE_METHOD_IMPLEMENTATION)) {
-			buf.append("    @Override\n"); //$NON-NLS-1$
-			buf.append("    public void run() {}\n"); //$NON-NLS-1$
 			buf.append("}\n"); //$NON-NLS-1$
-		} else {
-			buf.append("    public void run() {}\n"); //$NON-NLS-1$
-			buf.append("}\n\n"); //$NON-NLS-1$
-		}
-		if (!isEnabled(CleanUpConstants.ADD_MISSING_ANNOTATIONS) || !isEnabled(CleanUpConstants.ADD_MISSING_ANNOTATIONS_OVERRIDE)) {
 			buf.append("\n"); //$NON-NLS-1$
 		}
 

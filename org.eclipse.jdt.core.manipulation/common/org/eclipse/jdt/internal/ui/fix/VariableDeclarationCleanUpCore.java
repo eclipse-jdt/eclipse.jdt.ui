@@ -92,11 +92,17 @@ public class VariableDeclarationCleanUpCore extends AbstractCleanUp {
 		} else {
 			bld.append("private int i= 0;\n"); //$NON-NLS-1$
 		}
+		bld.append("\n"); //$NON-NLS-1$
+
 		if (isEnabled(CleanUpConstants.VARIABLE_DECLARATIONS_USE_FINAL) && isEnabled(CleanUpConstants.VARIABLE_DECLARATIONS_USE_FINAL_PARAMETERS)) {
 			bld.append("public void foo(final int j) {\n"); //$NON-NLS-1$
 		} else {
 			bld.append("public void foo(int j) {\n"); //$NON-NLS-1$
 		}
+		bld.append("}\n"); //$NON-NLS-1$
+		bld.append("\n"); //$NON-NLS-1$
+
+		bld.append("public void bar() {\n"); //$NON-NLS-1$
 		if (isEnabled(CleanUpConstants.VARIABLE_DECLARATIONS_USE_FINAL) && isEnabled(CleanUpConstants.VARIABLE_DECLARATIONS_USE_FINAL_LOCAL_VARIABLES)) {
 			bld.append("    final int k;\n"); //$NON-NLS-1$
 			bld.append("    int h;\n"); //$NON-NLS-1$
@@ -105,7 +111,8 @@ public class VariableDeclarationCleanUpCore extends AbstractCleanUp {
 		} else {
 			bld.append("    int k, h;\n"); //$NON-NLS-1$
 			bld.append("    h= 0;\n"); //$NON-NLS-1$
-			bld.append("}\n\n"); //$NON-NLS-1$
+			bld.append("}\n"); //$NON-NLS-1$
+			bld.append("\n"); //$NON-NLS-1$
 		}
 
 		return bld.toString();

@@ -58,9 +58,9 @@ public final class UnnecessaryCodeTabPage extends AbstractCleanUpTabPage {
 		return new AbstractCleanUp[] {
 				new UnusedCodeCleanUpCore(values),
 				new UnnecessaryCodeCleanUpCore(values),
+				new StringCleanUpCore(values),
 				new UnusedSuppressWarningsCleanUp(values),
 				new SubstringCleanUpCore(values),
-				new StringCleanUpCore(values),
 				new ArraysFillCleanUpCore(values),
 				new EvaluateNullableCleanUpCore(values),
 				new PushDownNegationCleanUp(values),
@@ -114,10 +114,11 @@ public final class UnnecessaryCodeTabPage extends AbstractCleanUpTabPage {
 
     	CheckboxPreference casts= createCheckboxPref(unnecessaryGroup, numColumns, CleanUpMessages.UnnecessaryCodeTabPage_CheckboxName_UnnecessaryCasts, CleanUpConstants.REMOVE_UNNECESSARY_CASTS, CleanUpModifyDialog.FALSE_TRUE);
     	registerPreference(casts);
+		setPreviewCleanUpIndex(index++, casts);
 
     	CheckboxPreference nls= createCheckboxPref(unnecessaryGroup, numColumns, CleanUpMessages.UnnecessaryCodeTabPage_CheckboxName_UnnecessaryNLSTags, CleanUpConstants.REMOVE_UNNECESSARY_NLS_TAGS, CleanUpModifyDialog.FALSE_TRUE);
     	registerPreference(nls);
-		setPreviewCleanUpIndex(index++, casts, nls);
+		setPreviewCleanUpIndex(index++, nls);
 
     	CheckboxPreference suppressWarnings= createCheckboxPref(unnecessaryGroup, numColumns, CleanUpMessages.UnnecessaryCodeTabPage_CheckboxName_UnnecessarySuppressWarnings, CleanUpConstants.REMOVE_UNNECESSARY_SUPPRESS_WARNINGS, CleanUpModifyDialog.FALSE_TRUE);
     	registerPreference(suppressWarnings);
@@ -126,7 +127,6 @@ public final class UnnecessaryCodeTabPage extends AbstractCleanUpTabPage {
 		CheckboxPreference substring= createCheckboxPref(unnecessaryGroup, numColumns, CleanUpMessages.UnnecessaryCodeTabPage_CheckboxName_Substring, CleanUpConstants.SUBSTRING, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(substring);
 		setPreviewCleanUpIndex(index++, substring);
-		index++; // skip StringCleanUpCore (no UI preference)
 
 		CheckboxPreference arraysFill= createCheckboxPref(unnecessaryGroup, numColumns, CleanUpMessages.UnnecessaryCodeTabPage_CheckboxName_ArraysFill, CleanUpConstants.ARRAYS_FILL, CleanUpModifyDialog.FALSE_TRUE);
 		registerPreference(arraysFill);
