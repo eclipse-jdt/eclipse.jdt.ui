@@ -20,6 +20,7 @@ import org.eclipse.core.resources.IResource;
 
 import org.eclipse.jface.action.IMenuManager;
 import org.eclipse.jface.action.MenuManager;
+import org.eclipse.jface.action.Separator;
 import org.eclipse.jface.viewers.ISelection;
 import org.eclipse.jface.viewers.IStructuredSelection;
 
@@ -27,11 +28,15 @@ import org.eclipse.ui.IWorkbenchSite;
 import org.eclipse.ui.IWorkingSet;
 import org.eclipse.ui.actions.ActionGroup;
 import org.eclipse.ui.actions.NewWizardMenu;
+import org.eclipse.ui.menus.CommandContributionItem;
+import org.eclipse.ui.menus.CommandContributionItemParameter;
 
 import org.eclipse.jdt.core.IJavaElement;
+import org.eclipse.jdt.core.IPackageFragment;
 
 import org.eclipse.jdt.ui.IContextMenuConstants;
 
+import org.eclipse.jdt.internal.ui.commands.CreatePackageInfoHandler;
 import org.eclipse.jdt.internal.ui.workingsets.IWorkingSetIDs;
 
 
@@ -70,9 +75,19 @@ public class NewWizardsActionGroup extends ActionGroup {
 		        MenuManager newMenu= new MenuManager(ActionMessages.NewWizardsActionGroup_new);
 		        menu.appendToGroup(IContextMenuConstants.GROUP_NEW, newMenu);
 		        newMenu.add(getNewWizardMenu());
+				if (isSinglePackage((IStructuredSelection) selection) &&
+						!CreatePackageInfoHandler.checkIfPackageInfoExists((IStructuredSelection) selection)) {
+			        newMenu.add(new Separator());
+			        newMenu.add(new CommandContributionItem(new CommandContributionItemParameter(
+					        fSite, null, CreatePackageInfoHandler.CREATE_FIXED_NAME_FILE_COMMAND_ID, CommandContributionItem.STYLE_PUSH)));
+		        }
 			}
 		}
 
+	}
+
+	private boolean isSinglePackage(IStructuredSelection selection) {
+		return selection.size() == 1 && selection.getFirstElement() instanceof IPackageFragment pack && !pack.isDefaultPackage();
 	}
 
 	private NewWizardMenu getNewWizardMenu() {
