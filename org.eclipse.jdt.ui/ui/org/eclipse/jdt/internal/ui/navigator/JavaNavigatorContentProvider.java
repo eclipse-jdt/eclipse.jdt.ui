@@ -29,6 +29,7 @@ import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IFolder;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
+import org.eclipse.core.resources.IResourceStatus;
 import org.eclipse.core.resources.IWorkspaceRoot;
 
 import org.eclipse.jface.preference.IPreferenceStore;
@@ -165,7 +166,11 @@ public class JavaNavigatorContentProvider extends
 		try {
 			return project.hasNature(JavaCore.NATURE_ID);
 		} catch (CoreException e) {
-			JavaPlugin.log(e);
+			int errorCode= e.getStatus().getCode();
+			// the project can be deleted or closed concurrently
+			if (errorCode != IResourceStatus.RESOURCE_NOT_FOUND && errorCode != IResourceStatus.PROJECT_NOT_OPEN) {
+				JavaPlugin.log(e);
+			}
 		}
 		return false;
 	}
