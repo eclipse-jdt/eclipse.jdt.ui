@@ -42,6 +42,8 @@ public final class FixMessages extends NLS {
 	public static String CleanUpRefactoring_Initialize_message;
 	public static String CleanUpRefactoring_exception;
 
+	public static String CoordinatedCleanUpChange_incomplete_selection;
+
 	public static String CleanUpRegistry_ErrorTabPage_description;
 	public static String CleanUpRegistry_ErrorTabPage_preview;
 	public static String CleanUpRegistry_UnknownInitializerKind_errorMessage;
