@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2014, 2024 IBM Corporation and others.
+ * Copyright (c) 2014, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -104,6 +104,11 @@ public class ExtractTempTests1d8 extends ExtractTempTests {
 	@Test
 	public void test120() throws Exception {
 		helper1(13, 25, 13, 34, true, false, "list", "list");
+	}
+
+	@Test
+	public void testIssue3182() throws Exception {
+		helper1(14, 41, 14, 54, true, false, "t", "string");
 	}
 
 	// -- testing failing preconditions

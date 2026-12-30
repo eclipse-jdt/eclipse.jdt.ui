@@ -302,7 +302,8 @@ public class ExtractTempRefactoring extends Refactoring {
 			return false;
 		if (parent instanceof ExpressionStatement)
 			return false;
-		if (parent instanceof LambdaExpression)
+		// A partial infix fragment shares its associated node with the entire lambda body.
+		if (parent instanceof LambdaExpression && fragment.matches(ASTFragmentFactory.createFragmentForFullSubtree(node)))
 			return false;
 		if (isLeftValue(node))
 			return false;
