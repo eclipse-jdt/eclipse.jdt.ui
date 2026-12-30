@@ -15,6 +15,8 @@ package org.eclipse.jdt.internal.ui.fix;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -45,6 +47,7 @@ public class ImportsCleanUp extends AbstractCleanUp {
 	private CodeGenerationSettings fCodeGeneratorSettings;
 	private RefactoringStatus fStatus;
 	private Map<ICompilationUnit, Set<String>> fRequiredModules;
+	private Map<ICompilationUnit, Set<ICompilationUnit>> fModuleChangeSources;
 
 	public ImportsCleanUp(Map<String, String> options) {
 		super(options);
@@ -66,8 +69,18 @@ public class ImportsCleanUp extends AbstractCleanUp {
     	if (compilationUnit == null)
     		return null;
 
-		return ImportsFix.createCleanUp(compilationUnit, fCodeGeneratorSettings,
-				isEnabled(CleanUpConstants.ORGANIZE_IMPORTS), fStatus, fRequiredModules);
+		Map<ICompilationUnit, Set<String>> requiredModules= fRequiredModules == null ? null : new HashMap<>();
+		ICleanUpFix fix= ImportsFix.createCleanUp(compilationUnit, fCodeGeneratorSettings,
+				isEnabled(CleanUpConstants.ORGANIZE_IMPORTS), fStatus, requiredModules);
+		if (requiredModules != null) {
+			for (Map.Entry<ICompilationUnit, Set<String>> entry : requiredModules.entrySet()) {
+				ICompilationUnit module= entry.getKey().getPrimary();
+				fRequiredModules.computeIfAbsent(module, _ -> new HashSet<>()).addAll(entry.getValue());
+				fModuleChangeSources.computeIfAbsent(module, _ -> new LinkedHashSet<>())
+						.add(context.getCompilationUnit().getPrimary());
+			}
+		}
+		return fix;
 	}
 
     @Override
@@ -77,6 +90,7 @@ public class ImportsCleanUp extends AbstractCleanUp {
     		fCodeGeneratorSettings= JavaPreferencesSettings.getCodeGenerationSettings(project);
     		fStatus= new RefactoringStatus();
 			fRequiredModules= new HashMap<>();
+			fModuleChangeSources= new HashMap<>();
 		}
 
 		return super.checkPreConditions(project, compilationUnits, monitor);
@@ -86,6 +100,7 @@ public class ImportsCleanUp extends AbstractCleanUp {
 	public RefactoringStatus checkPostConditions(IProgressMonitor monitor) throws CoreException {
     	fCodeGeneratorSettings= null;
 		fRequiredModules= null;
+		fModuleChangeSources= null;
     	try {
 	    	if (fStatus == null || fStatus.isOK()) {
 	    		return super.checkPostConditions(monitor);
@@ -111,6 +126,11 @@ public class ImportsCleanUp extends AbstractCleanUp {
 			}
 		}
 		return changes;
+	}
+
+	public Set<ICompilationUnit> getModuleChangeSources(ICompilationUnit module) {
+		return fModuleChangeSources == null ? Set.of()
+				: Set.copyOf(fModuleChangeSources.getOrDefault(module.getPrimary(), Set.of()));
 	}
 
     @Override

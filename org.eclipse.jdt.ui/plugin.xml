@@ -5982,6 +5982,13 @@
 
    <extension point="org.eclipse.ltk.ui.refactoring.changePreviewViewers">
       <changePreviewViewer
+            class="org.eclipse.jdt.internal.ui.refactoring.CoordinatedCleanUpPreviewViewer"
+            id="org.eclipse.jdt.ui.coordinatedCleanUpPreviewViewer">
+         <enablement>
+            <instanceof value="org.eclipse.jdt.internal.corext.fix.CoordinatedCleanUpChange"/>
+         </enablement>
+      </changePreviewViewer>
+      <changePreviewViewer
             class="org.eclipse.jdt.internal.ui.refactoring.CreateTextFileChangePreviewViewer"
             id="org.eclipse.jdt.ui.createTextFileChangePreviewViewer">
          <enablement>
