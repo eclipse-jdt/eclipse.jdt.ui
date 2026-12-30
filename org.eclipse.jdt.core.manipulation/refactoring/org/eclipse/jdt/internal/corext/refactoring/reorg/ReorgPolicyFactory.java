@@ -1334,8 +1334,13 @@ public final class ReorgPolicyFactory {
 		protected IPackageFragment getDestinationAsPackageFragment() {
 			IJavaElement destination= getJavaElementDestination();
 			if (destination instanceof IPackageFragmentRoot && getCus().length > 0) {
-				String packageName= ((IPackageFragment) getCus()[0].getParent()).getElementName();
-				return ((IPackageFragmentRoot) destination).getPackageFragment(packageName);
+				IPackageFragment pack= (IPackageFragment) getCus()[0].getParent();
+				// in its own source folder the package would be unchanged, so the default package is meant
+				if (!destination.equals(pack.getParent()))
+					return ((IPackageFragmentRoot) destination).getPackageFragment(pack.getElementName());
+				IPackageFragment defaultPackage= super.getDestinationAsPackageFragment();
+				// a named module can't have classes in the default package
+				return defaultPackage != null ? defaultPackage : pack;
 			}
 
 			return super.getDestinationAsPackageFragment();
