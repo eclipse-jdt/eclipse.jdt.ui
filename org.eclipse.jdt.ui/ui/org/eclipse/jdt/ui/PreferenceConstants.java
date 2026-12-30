@@ -4486,8 +4486,7 @@ public class PreferenceConstants {
 
 		// Code minings preferences
 		store.setDefault(PreferenceConstants.EDITOR_CODEMINING_ENABLED, true);
-		store.setDefault(EDITOR_JAVA_CODEMINING_SHOW_CODEMINING_AT_LEAST_ONE,
-				true);
+		store.setDefault(EDITOR_JAVA_CODEMINING_SHOW_CODEMINING_AT_LEAST_ONE, false);
 		store.setDefault(EDITOR_JAVA_CODEMINING_IGNORE_INEXACT_MATCHES,
 				true);
 		store.setDefault(EDITOR_JAVA_CODEMINING_SHOW_REFERENCES, false);

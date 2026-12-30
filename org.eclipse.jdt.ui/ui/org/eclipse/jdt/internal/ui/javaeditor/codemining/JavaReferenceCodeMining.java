@@ -75,6 +75,10 @@ public class JavaReferenceCodeMining extends AbstractJavaElementLineHeaderCodeMi
 		super(element, document, provider, null);
 		this.editor= editor;
 		this.showReferencesAtLeastOne= showReferencesAtLeastOne;
+
+		if (!showReferencesAtLeastOne) {
+			setPlaceholderLabel(JavaCodeMiningMessages.JavaReferenceCodeMining_placeholder);
+		}
 	}
 
 	@Override
