@@ -20,6 +20,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -1142,6 +1143,39 @@ public class DeleteTest extends GenericRefactoringTest {
 		Object[] deleted= null;
 		Object[] exist= new Object[]{frags[2], frags[1], frags[0]};
 		doTestUndoRedo(deleted, exist);
+	}
+
+	@Test
+	public void testDeletePackageInsideLinkedParentPackage() throws Exception {
+		// com <- linked folder without classes of its own
+		// com.crawler.A <- delete com.crawler
+		// only the link must be removed; the link target must remain unchanged
+		File target= Files.createTempDirectory("linkedPackage").toFile();
+		File crawlerFolder= new File(target, "crawler");
+		File crawlerFile= new File(crawlerFolder, "A.java");
+		try {
+			assertTrue(crawlerFolder.mkdir());
+			Files.writeString(crawlerFile.toPath(), "package com.crawler;\npublic class A {}\n");
+
+			IFolder com= ((IContainer) getRoot().getResource()).getFolder(new Path("com"));
+			com.createLink(new Path(target.getAbsolutePath()), IResource.NONE, null);
+			IPackageFragment crawler= getRoot().getPackageFragment("com.crawler");
+			assertTrue(crawler.exists());
+
+			Object[] markedForDelete= new Object[] { crawler };
+			verifyEnabled(markedForDelete);
+			mustPerformDummySearch();
+			DeleteRefactoring ref= createRefactoring(markedForDelete);
+			RefactoringStatus status= performRefactoring(ref, true);
+			assertNull("expected to pass", status);
+
+			assertFalse("link should be removed", com.exists());
+			assertTrue("link target must remain unchanged", crawlerFile.exists());
+		} finally {
+			crawlerFile.delete();
+			crawlerFolder.delete();
+			target.delete();
+		}
 	}
 
 	@Test

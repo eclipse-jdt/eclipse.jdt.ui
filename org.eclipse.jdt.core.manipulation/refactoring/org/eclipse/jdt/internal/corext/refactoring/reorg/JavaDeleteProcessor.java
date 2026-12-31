@@ -29,6 +29,7 @@ import java.util.Set;
 import org.eclipse.core.runtime.Assert;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IAdaptable;
+import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.OperationCanceledException;
@@ -476,6 +477,10 @@ public final class JavaDeleteProcessor extends DeleteProcessor {
 				}
 			}
 		}
+		// Deleting a linked package only removes the link, so the packages inside it
+		// must not be deleted as well, or the content of the link target would be lost
+		removePackagesInsideLinkedPackages(allFragmentsToDelete);
+
 		// Re-add deleted packages - note the (new) sequence
 		javaElements.addAll(allFragmentsToDelete);
 
@@ -489,6 +494,30 @@ public final class JavaDeleteProcessor extends DeleteProcessor {
 
 		fJavaElements= javaElements.toArray(new IJavaElement[javaElements.size()]);
 		fResources= resources.toArray(new IResource[resources.size()]);
+	}
+
+	private static void removePackagesInsideLinkedPackages(Set<IPackageFragment> fragmentsToDelete) {
+		final List<IPath> linkedFolders= new ArrayList<>();
+		for (IPackageFragment fragment : fragmentsToDelete) {
+			IResource resource= fragment.getResource();
+			if (resource != null && resource.isLinked()) {
+				linkedFolders.add(resource.getFullPath());
+			}
+		}
+		if (linkedFolders.isEmpty())
+			return;
+
+		fragmentsToDelete.removeIf(fragment -> {
+			IResource resource= fragment.getResource();
+			if (resource == null)
+				return false;
+			IPath path= resource.getFullPath();
+			for (IPath linkedFolder : linkedFolders) {
+				if (!linkedFolder.equals(path) && linkedFolder.isPrefixOf(path))
+					return true;
+			}
+			return false;
+		});
 	}
 
 	/**
