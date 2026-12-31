@@ -21,8 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Display;
@@ -30,7 +28,6 @@ import org.eclipse.swt.widgets.Shell;
 
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IAdaptable;
-import org.eclipse.core.runtime.IPath;
 
 import org.eclipse.core.resources.IResource;
 
@@ -73,21 +70,17 @@ import org.eclipse.jdt.core.IType;
 import org.eclipse.jdt.core.ITypeRoot;
 import org.eclipse.jdt.core.JavaModelException;
 
-import org.eclipse.jdt.internal.junit.launcher.AssertionVMArg;
 import org.eclipse.jdt.internal.junit.launcher.ITestKind;
 import org.eclipse.jdt.internal.junit.launcher.JUnitLaunchConfigurationConstants;
-import org.eclipse.jdt.internal.junit.launcher.JUnitMigrationDelegate;
+import org.eclipse.jdt.internal.junit.launcher.JUnitLaunchConfigurations;
 import org.eclipse.jdt.internal.junit.launcher.TestKindRegistry;
 import org.eclipse.jdt.internal.junit.ui.JUnitMessages;
 import org.eclipse.jdt.internal.junit.ui.JUnitPlugin;
+import org.eclipse.jdt.internal.junit.util.CoreJUnitStubUtility;
 import org.eclipse.jdt.internal.junit.util.ExceptionHandler;
-import org.eclipse.jdt.internal.junit.util.JUnitStubUtility;
 import org.eclipse.jdt.internal.junit.util.TestSearchEngine;
 
-import org.eclipse.jdt.launching.IJavaLaunchConfigurationConstants;
-
 import org.eclipse.jdt.ui.JavaElementLabelProvider;
-import org.eclipse.jdt.ui.JavaElementLabels;
 import org.eclipse.jdt.ui.JavaUI;
 import org.eclipse.jdt.ui.PreferenceConstants;
 
@@ -107,9 +100,6 @@ import org.eclipse.jdt.internal.ui.actions.SelectionConverter;
 public class JUnitLaunchShortcut implements ILaunchShortcut2 {
 
 	private static final String EMPTY_STRING= ""; //$NON-NLS-1$
-
-	// see org.junit.runner.Description.METHOD_AND_CLASS_NAME_PATTERN
-	private static final Pattern METHOD_AND_CLASS_NAME_PATTERN= Pattern.compile("(.*)\\((.*)\\)"); //$NON-NLS-1$
 
 	/**
 	 * Default constructor.
@@ -395,56 +385,14 @@ public class JUnitLaunchShortcut implements ILaunchShortcut2 {
 	 * @since 3.8
 	 */
 	protected ILaunchConfigurationWorkingCopy createLaunchConfiguration(IJavaElement element, String testName) throws CoreException {
-		final String mainTypeQualifiedName;
-		final String containerHandleId;
-
-		switch (element.getElementType()) {
-			case IJavaElement.JAVA_PROJECT:
-			case IJavaElement.PACKAGE_FRAGMENT_ROOT:
-			case IJavaElement.PACKAGE_FRAGMENT: {
-				containerHandleId= element.getHandleIdentifier();
-				mainTypeQualifiedName= EMPTY_STRING;
-				break;
-			}
-			case IJavaElement.TYPE: {
-				containerHandleId= EMPTY_STRING;
-				mainTypeQualifiedName= ((IType) element).getFullyQualifiedName('.'); // don't replace, fix for binary inner types
-				break;
-			}
-			case IJavaElement.METHOD: {
-				IMethod method= (IMethod) element;
-				testName= method.getElementName(); // Test-names can not be specified when launching a Java method.
-				testName+= JUnitStubUtility.getParameterTypes(method, false);
-				containerHandleId= EMPTY_STRING;
-				IType declaringType= method.getDeclaringType();
-				mainTypeQualifiedName= declaringType.getFullyQualifiedName('.');
-				break;
-			}
-			default:
-				throw new IllegalArgumentException("Invalid element type to create a launch configuration: " + element.getClass().getName()); //$NON-NLS-1$
+		String nameTestName= testName;
+		if (element.getElementType() == IJavaElement.METHOD) {
+			nameTestName= CoreJUnitStubUtility.getTestName((IMethod) element);
 		}
-
-		String testKindId= TestKindRegistry.getContainerTestKindId(element);
-
 		ILaunchConfigurationType configType= getLaunchManager().getLaunchConfigurationType(getLaunchConfigurationTypeId());
-
-		String configName= getLaunchManager().generateLaunchConfigurationName(suggestLaunchConfigurationName(element, testName));
+		String configName= getLaunchManager().generateLaunchConfigurationName(suggestLaunchConfigurationName(element, nameTestName));
 		ILaunchConfigurationWorkingCopy wc= configType.newInstance(null, configName);
-
-		wc.setAttribute(IJavaLaunchConfigurationConstants.ATTR_MAIN_TYPE_NAME, mainTypeQualifiedName);
-		wc.setAttribute(IJavaLaunchConfigurationConstants.ATTR_PROJECT_NAME, element.getJavaProject().getElementName());
-		wc.setAttribute(JUnitLaunchConfigurationConstants.ATTR_KEEPRUNNING, false);
-		wc.setAttribute(JUnitLaunchConfigurationConstants.ATTR_TEST_CONTAINER, containerHandleId);
-		wc.setAttribute(JUnitLaunchConfigurationConstants.ATTR_TEST_RUNNER_KIND, testKindId);
-		JUnitMigrationDelegate.mapResources(wc);
-		AssertionVMArg.setArgDefault(wc);
-		if (testName != null) {
-			wc.setAttribute(JUnitLaunchConfigurationConstants.ATTR_TEST_NAME, testName);
-		}
-		boolean isRunWithJUnitPlatform= TestKindRegistry.isRunWithJUnitPlatform(element);
-		if (isRunWithJUnitPlatform) {
-			wc.setAttribute(JUnitLaunchConfigurationConstants.ATTR_RUN_WITH_JUNIT_PLATFORM_ANNOTATION, true);
-		}
+		JUnitLaunchConfigurations.initialize(wc, element, testName);
 		return wc;
 	}
 
@@ -461,33 +409,7 @@ public class JUnitLaunchShortcut implements ILaunchShortcut2 {
 	protected String suggestLaunchConfigurationName(IJavaElement element, String fullTestName) {
 		IPreferenceStore preferenceStore= JavaPlugin.getDefault().getPreferenceStore();
 		boolean useQualification= preferenceStore.getBoolean(PreferenceConstants.LAUNCH_NAME_FULLY_QUALIFIED_FOR_JUNIT_TEST);
-		switch (element.getElementType()) {
-			case IJavaElement.JAVA_PROJECT:
-			case IJavaElement.PACKAGE_FRAGMENT_ROOT:
-			case IJavaElement.PACKAGE_FRAGMENT:
-				String name= JavaElementLabels.getTextLabel(element, JavaElementLabels.ALL_FULLY_QUALIFIED);
-				return name.substring(name.lastIndexOf(IPath.SEPARATOR) + 1);
-			case IJavaElement.TYPE:
-				if (fullTestName != null) {
-					Matcher matcher= METHOD_AND_CLASS_NAME_PATTERN.matcher(fullTestName);
-					if (matcher.matches()) {
-						String typeFQN= matcher.group(2);
-						String testName= matcher.group(1);
-						int typeFQNDot= typeFQN.lastIndexOf('.');
-						String typeName= typeFQNDot >= 0 ? typeFQN.substring(typeFQNDot + 1) : typeFQN;
-						return typeName + " " + testName; //$NON-NLS-1$
-					}
-					return (useQualification ? ((IType) element).getFullyQualifiedName('.') : element.getElementName()) + " " + fullTestName;//$NON-NLS-1$
-				}
-				return useQualification ? ((IType) element).getFullyQualifiedName('.') : element.getElementName();
-			case IJavaElement.METHOD:
-				IMethod method= (IMethod) element;
-				String methodName= method.getElementName();
-				methodName+= JUnitStubUtility.getParameterTypes(method, true); // use simple names of parameter types
-				return useQualification ? method.getDeclaringType().getFullyQualifiedName('.') : method.getDeclaringType().getElementName() + '.' + methodName;
-			default:
-				throw new IllegalArgumentException("Invalid element type to create a launch configuration: " + element.getClass().getName()); //$NON-NLS-1$
-		}
+		return JUnitLaunchConfigurations.suggestName(element, fullTestName, useQualification);
 	}
 
 	/**
@@ -497,10 +419,7 @@ public class JUnitLaunchShortcut implements ILaunchShortcut2 {
 	 * @return the attribute names of the attributes that are compared
 	 */
 	protected String[] getAttributeNamesToCompare() {
-		return new String[] {
-				IJavaLaunchConfigurationConstants.ATTR_PROJECT_NAME, JUnitLaunchConfigurationConstants.ATTR_TEST_CONTAINER,
-				IJavaLaunchConfigurationConstants.ATTR_MAIN_TYPE_NAME, JUnitLaunchConfigurationConstants.ATTR_TEST_NAME
-		};
+		return JUnitLaunchConfigurations.getAttributeNamesToCompare();
 	}
 
 	private static boolean hasSameAttributes(ILaunchConfiguration config1, ILaunchConfiguration config2, String[] attributeToCompare) {
